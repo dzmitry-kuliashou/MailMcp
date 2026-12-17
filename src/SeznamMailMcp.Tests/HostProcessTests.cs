@@ -1,0 +1,76 @@
+using System.Diagnostics;
+using System.Text.Json.Nodes;
+
+namespace SeznamMailMcp.Tests;
+
+public class HostProcessTests
+{
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
+
+    [Fact]
+    public async Task Host_WritesOnlyProtocolToStdout_AndExitsWithZeroWhenStdinCloses()
+    {
+        var hostDll = Path.Combine(AppContext.BaseDirectory, "SeznamMailMcp.dll");
+        Assert.True(File.Exists(hostDll), $"Host assembly not found at '{hostDll}'.");
+
+        using var process = Process.Start(new ProcessStartInfo("dotnet")
+        {
+            ArgumentList = { hostDll },
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        })!;
+
+        try
+        {
+            var stderrTask = process.StandardError.ReadToEndAsync();
+
+            await process.StandardInput.WriteLineAsync("""{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}""");
+            await process.StandardInput.WriteLineAsync("""{"jsonrpc":"2.0","method":"notifications/initialized"}""");
+            await process.StandardInput.WriteLineAsync("""{"jsonrpc":"2.0","id":2,"method":"tools/list"}""");
+            await process.StandardInput.FlushAsync();
+
+            var stdoutLines = new List<string>
+            {
+                await ReadLineAsync(process.StandardOutput),
+                await ReadLineAsync(process.StandardOutput),
+            };
+
+            process.StandardInput.Close();
+            var remaining = await process.StandardOutput.ReadToEndAsync().WaitAsync(Timeout);
+            stdoutLines.AddRange(remaining.Split('\n', StringSplitOptions.RemoveEmptyEntries));
+
+            using var cts = new CancellationTokenSource(Timeout);
+            await process.WaitForExitAsync(cts.Token);
+            var stderr = await stderrTask.WaitAsync(Timeout);
+
+            var messages = stdoutLines.Select(line => JsonNode.Parse(line)!.AsObject()).ToList();
+            Assert.Equal(2, messages.Count);
+            Assert.All(messages, message => Assert.Equal("2.0", (string?)message["jsonrpc"]));
+
+            var initialize = messages.Single(message => (int?)message["id"] == 1);
+            Assert.NotNull(initialize["result"]);
+
+            var toolsList = messages.Single(message => (int?)message["id"] == 2);
+            Assert.Empty(toolsList["result"]!["tools"]!.AsArray());
+
+            Assert.False(string.IsNullOrWhiteSpace(stderr), "Host wrote no logs to stderr.");
+            Assert.Equal(0, process.ExitCode);
+        }
+        finally
+        {
+            if (!process.HasExited)
+            {
+                process.Kill(entireProcessTree: true);
+            }
+        }
+    }
+
+    private static async Task<string> ReadLineAsync(StreamReader reader)
+    {
+        var line = await reader.ReadLineAsync().WaitAsync(Timeout);
+        return line ?? throw new InvalidOperationException("Host closed stdout before sending the expected response.");
+    }
+}
