@@ -179,6 +179,59 @@ public class SeznamMailOptionsValidatorTests
     }
 
     [Fact]
+    public void Resolve_WithOnlyRequiredValues_AppliesTimeoutDefaults()
+    {
+        var settings = SeznamMailOptionsValidator.Resolve(ValidOptions());
+
+        Assert.Equal(15, settings.ConnectTimeout);
+        Assert.Equal(60, settings.OperationTimeout);
+    }
+
+    [Theory]
+    [InlineData("abc")]
+    [InlineData("0")]
+    [InlineData("121")]
+    public void Validate_InvalidConnectTimeout_Fails(string value)
+    {
+        var result = Validate(o => o.ImapConnectTimeoutSeconds = value);
+
+        Assert.True(result.Failed);
+        Assert.Contains(Failures(result), f => f.Contains("SEZNAM_IMAP_CONNECT_TIMEOUT_SECONDS"));
+    }
+
+    [Theory]
+    [InlineData("1")]
+    [InlineData("120")]
+    public void Validate_BoundaryConnectTimeout_Succeeds(string value)
+    {
+        var result = Validate(o => o.ImapConnectTimeoutSeconds = value);
+
+        Assert.True(result.Succeeded);
+    }
+
+    [Theory]
+    [InlineData("abc")]
+    [InlineData("0")]
+    [InlineData("601")]
+    public void Validate_InvalidOperationTimeout_Fails(string value)
+    {
+        var result = Validate(o => o.ImapOperationTimeoutSeconds = value);
+
+        Assert.True(result.Failed);
+        Assert.Contains(Failures(result), f => f.Contains("SEZNAM_IMAP_OPERATION_TIMEOUT_SECONDS"));
+    }
+
+    [Theory]
+    [InlineData("1")]
+    [InlineData("600")]
+    public void Validate_BoundaryOperationTimeout_Succeeds(string value)
+    {
+        var result = Validate(o => o.ImapOperationTimeoutSeconds = value);
+
+        Assert.True(result.Succeeded);
+    }
+
+    [Fact]
     public void Validate_SeveralInvalidVariables_ReportsOneFailurePerVariable()
     {
         var result = Validate(o =>

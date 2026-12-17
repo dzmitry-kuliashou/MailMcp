@@ -10,11 +10,15 @@ public sealed class SeznamMailOptionsValidator : IValidateOptions<SeznamMailOpti
     private const int DefaultMaxBodyBytes = 262144;
     private const int DefaultMaxAttachmentBytes = 10485760;
     private const int DefaultMaxPageSize = 100;
+    private const int DefaultConnectTimeoutSeconds = 15;
+    private const int DefaultOperationTimeoutSeconds = 60;
 
     private const int PortLimit = 65535;
     private const int MaxBodyBytesLimit = 4194304;
     private const int MaxAttachmentBytesLimit = 52428800;
     private const int MaxPageSizeLimit = 500;
+    private const int ConnectTimeoutLimit = 120;
+    private const int OperationTimeoutLimit = 600;
 
     public ValidateOptionsResult Validate(string? name, SeznamMailOptions options)
     {
@@ -31,6 +35,8 @@ public sealed class SeznamMailOptionsValidator : IValidateOptions<SeznamMailOpti
         ValidateInteger("SEZNAM_MAX_BODY_BYTES", options.MaxBodyBytes, 1, MaxBodyBytesLimit, failures);
         ValidateInteger("SEZNAM_MAX_ATTACHMENT_BYTES", options.MaxAttachmentBytes, 1, MaxAttachmentBytesLimit, failures);
         ValidateInteger("SEZNAM_MAX_PAGE_SIZE", options.MaxPageSize, 1, MaxPageSizeLimit, failures);
+        ValidateInteger("SEZNAM_IMAP_CONNECT_TIMEOUT_SECONDS", options.ImapConnectTimeoutSeconds, 1, ConnectTimeoutLimit, failures);
+        ValidateInteger("SEZNAM_IMAP_OPERATION_TIMEOUT_SECONDS", options.ImapOperationTimeoutSeconds, 1, OperationTimeoutLimit, failures);
 
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
     }
@@ -44,6 +50,8 @@ public sealed class SeznamMailOptionsValidator : IValidateOptions<SeznamMailOpti
         MaxBodyBytes = ParseInteger(options.MaxBodyBytes, 1, MaxBodyBytesLimit) ?? DefaultMaxBodyBytes,
         MaxAttachmentBytes = ParseInteger(options.MaxAttachmentBytes, 1, MaxAttachmentBytesLimit) ?? DefaultMaxAttachmentBytes,
         MaxPageSize = ParseInteger(options.MaxPageSize, 1, MaxPageSizeLimit) ?? DefaultMaxPageSize,
+        ConnectTimeout = ParseInteger(options.ImapConnectTimeoutSeconds, 1, ConnectTimeoutLimit) ?? DefaultConnectTimeoutSeconds,
+        OperationTimeout = ParseInteger(options.ImapOperationTimeoutSeconds, 1, OperationTimeoutLimit) ?? DefaultOperationTimeoutSeconds,
     };
 
     private static bool IsValidHost(string host) =>
@@ -70,21 +78,4 @@ public sealed class SeznamMailOptionsValidator : IValidateOptions<SeznamMailOpti
         && value >= min && value <= max
             ? value
             : null;
-
-    public sealed class SeznamMailSettings
-    {
-        public required string Host { get; init; }
-
-        public required int Port { get; init; }
-
-        public required string Username { get; init; }
-
-        public required string Password { get; init; }
-
-        public required int MaxBodyBytes { get; init; }
-
-        public required int MaxAttachmentBytes { get; init; }
-
-        public required int MaxPageSize { get; init; }
-    }
 }

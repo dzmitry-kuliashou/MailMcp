@@ -15,4 +15,8 @@ public class SeznamMailOptions
     public string? MaxAttachmentBytes { get; set; }
 
     public string? MaxPageSize { get; set; }
+
+    public string? ImapConnectTimeoutSeconds { get; set; }
+
+    public string? ImapOperationTimeoutSeconds { get; set; }
 }

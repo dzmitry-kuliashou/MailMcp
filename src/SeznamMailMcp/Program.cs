@@ -22,9 +22,13 @@ builder.Services
         options.MaxBodyBytes = configuration["SEZNAM_MAX_BODY_BYTES"];
         options.MaxAttachmentBytes = configuration["SEZNAM_MAX_ATTACHMENT_BYTES"];
         options.MaxPageSize = configuration["SEZNAM_MAX_PAGE_SIZE"];
+        options.ImapConnectTimeoutSeconds = configuration["SEZNAM_IMAP_CONNECT_TIMEOUT_SECONDS"];
+        options.ImapOperationTimeoutSeconds = configuration["SEZNAM_IMAP_OPERATION_TIMEOUT_SECONDS"];
     })
     .ValidateOnStart();
 builder.Services.AddSingleton<IValidateOptions<SeznamMailOptions>, SeznamMailOptionsValidator>();
+builder.Services.AddSingleton(sp => SeznamMailOptionsValidator.Resolve(sp.GetRequiredService<IOptions<SeznamMailOptions>>().Value));
+builder.Services.AddSeznamMailImap();
 
 builder.Services
     .AddMcpServer()
