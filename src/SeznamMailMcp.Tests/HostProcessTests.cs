@@ -21,6 +21,11 @@ public class HostProcessTests
             RedirectStandardError = true,
             UseShellExecute = false,
             CreateNoWindow = true,
+            Environment =
+            {
+                ["SEZNAM_IMAP_USERNAME"] = "test@seznam.cz",
+                ["SEZNAM_IMAP_PASSWORD"] = "test-password",
+            },
         })!;
 
         try

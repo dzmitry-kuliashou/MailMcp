@@ -1,0 +1,18 @@
+namespace SeznamMailMcp.Email;
+
+public class SeznamMailOptions
+{
+    public string? ImapHost { get; set; }
+
+    public string? ImapPort { get; set; }
+
+    public string? ImapUsername { get; set; }
+
+    public string? ImapPassword { get; set; }
+
+    public string? MaxBodyBytes { get; set; }
+
+    public string? MaxAttachmentBytes { get; set; }
+
+    public string? MaxPageSize { get; set; }
+}
