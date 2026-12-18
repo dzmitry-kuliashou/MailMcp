@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 
 namespace MailMcp.Email;
 
-internal sealed class MailKitImapSession(SeznamMailSettings settings, ILogger<MailKitImapSession> logger) : IImapSession
+internal sealed class MailKitImapSession(MailSettings settings, ILogger<MailKitImapSession> logger) : IImapSession
 {
     private const int DisconnectTimeoutSeconds = 5;
 

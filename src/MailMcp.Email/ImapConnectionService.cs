@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging;
 namespace MailMcp.Email;
 
 internal sealed class ImapConnectionService(
-    SeznamMailSettings settings,
+    MailSettings settings,
     IImapSessionFactory sessionFactory,
     ILogger<ImapConnectionService> logger) : IImapConnection, IAsyncDisposable
 {

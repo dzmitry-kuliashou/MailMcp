@@ -3,7 +3,7 @@ using MailMcp.Email;
 
 namespace MailMcp.Tests;
 
-public class SeznamMailOptionsValidatorTests
+public class MailOptionsValidatorTests
 {
     private const string Username = "user@seznam.cz";
     private const string Password = "app-password-7731";
@@ -11,7 +11,7 @@ public class SeznamMailOptionsValidatorTests
     [Fact]
     public void Resolve_WithOnlyRequiredValues_AppliesDefaults()
     {
-        var settings = SeznamMailOptionsValidator.Resolve(ValidOptions());
+        var settings = MailOptionsValidator.Resolve(ValidOptions());
 
         Assert.Equal("imap.seznam.cz", settings.Host);
         Assert.Equal(993, settings.Port);
@@ -58,10 +58,10 @@ public class SeznamMailOptionsValidatorTests
         var options = ValidOptions();
         options.ImapPassword = "  spaced  ";
 
-        var result = new SeznamMailOptionsValidator().Validate(null, options);
+        var result = new MailOptionsValidator().Validate(null, options);
 
         Assert.True(result.Succeeded);
-        Assert.Equal("  spaced  ", SeznamMailOptionsValidator.Resolve(options).Password);
+        Assert.Equal("  spaced  ", MailOptionsValidator.Resolve(options).Password);
     }
 
     [Theory]
@@ -181,7 +181,7 @@ public class SeznamMailOptionsValidatorTests
     [Fact]
     public void Resolve_WithOnlyRequiredValues_AppliesTimeoutDefaults()
     {
-        var settings = SeznamMailOptionsValidator.Resolve(ValidOptions());
+        var settings = MailOptionsValidator.Resolve(ValidOptions());
 
         Assert.Equal(15, settings.ConnectTimeout);
         Assert.Equal(60, settings.OperationTimeout);
@@ -262,17 +262,17 @@ public class SeznamMailOptionsValidatorTests
         });
     }
 
-    private static ValidateOptionsResult Validate(Action<SeznamMailOptions> configure)
+    private static ValidateOptionsResult Validate(Action<MailOptions> configure)
     {
         var options = ValidOptions();
         configure(options);
-        return new SeznamMailOptionsValidator().Validate(null, options);
+        return new MailOptionsValidator().Validate(null, options);
     }
 
-    private static ValidateOptionsResult Validate(SeznamMailOptions options) =>
-        new SeznamMailOptionsValidator().Validate(null, options);
+    private static ValidateOptionsResult Validate(MailOptions options) =>
+        new MailOptionsValidator().Validate(null, options);
 
-    private static SeznamMailOptions ValidOptions() => new()
+    private static MailOptions ValidOptions() => new()
     {
         ImapUsername = Username,
         ImapPassword = Password,

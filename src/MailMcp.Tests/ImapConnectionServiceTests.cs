@@ -246,7 +246,7 @@ public class ImapConnectionServiceTests
         CapturingLogger<ImapConnectionService>? logger = null,
         int operationTimeout = 60) =>
         new(
-            new SeznamMailSettings
+            new MailSettings
             {
                 Host = "imap.seznam.cz",
                 Port = 993,

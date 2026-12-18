@@ -1,6 +1,6 @@
 namespace MailMcp.Email;
 
-public class SeznamMailOptions
+public class MailOptions
 {
     public string? ImapHost { get; set; }
 

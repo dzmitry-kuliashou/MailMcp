@@ -1,6 +1,6 @@
 namespace MailMcp.Email;
 
-public sealed class SeznamMailSettings
+public sealed class MailSettings
 {
     public required string Host { get; init; }
 

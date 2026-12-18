@@ -4,7 +4,7 @@ namespace MailMcp.Email;
 
 public static class EmailServiceCollectionExtensions
 {
-    public static IServiceCollection AddSeznamMailImap(this IServiceCollection services)
+    public static IServiceCollection AddMailImap(this IServiceCollection services)
     {
         services.AddSingleton<IImapSessionFactory, MailKitImapSessionFactory>();
         services.AddSingleton<IImapConnection, ImapConnectionService>();

@@ -12,7 +12,7 @@ builder.Logging.ClearProviders();
 builder.Logging.AddConsole(o => o.LogToStandardErrorThreshold = LogLevel.Trace);
 
 builder.Services
-    .AddOptions<SeznamMailOptions>()
+    .AddOptions<MailOptions>()
     .Configure<IConfiguration>((options, configuration) =>
     {
         options.ImapHost = configuration["SEZNAM_IMAP_HOST"];
@@ -26,9 +26,9 @@ builder.Services
         options.ImapOperationTimeoutSeconds = configuration["SEZNAM_IMAP_OPERATION_TIMEOUT_SECONDS"];
     })
     .ValidateOnStart();
-builder.Services.AddSingleton<IValidateOptions<SeznamMailOptions>, SeznamMailOptionsValidator>();
-builder.Services.AddSingleton(sp => SeznamMailOptionsValidator.Resolve(sp.GetRequiredService<IOptions<SeznamMailOptions>>().Value));
-builder.Services.AddSeznamMailImap();
+builder.Services.AddSingleton<IValidateOptions<MailOptions>, MailOptionsValidator>();
+builder.Services.AddSingleton(sp => MailOptionsValidator.Resolve(sp.GetRequiredService<IOptions<MailOptions>>().Value));
+builder.Services.AddMailImap();
 
 builder.Services
     .AddMcpServer()
@@ -40,7 +40,7 @@ var host = builder.Build();
 
 try
 {
-    _ = host.Services.GetRequiredService<IOptions<SeznamMailOptions>>().Value;
+    _ = host.Services.GetRequiredService<IOptions<MailOptions>>().Value;
     await host.RunAsync();
     return 0;
 }

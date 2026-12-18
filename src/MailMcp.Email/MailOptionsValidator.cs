@@ -3,7 +3,7 @@ using Microsoft.Extensions.Options;
 
 namespace MailMcp.Email;
 
-public sealed class SeznamMailOptionsValidator : IValidateOptions<SeznamMailOptions>
+public sealed class MailOptionsValidator : IValidateOptions<MailOptions>
 {
     private const string DefaultHost = "imap.seznam.cz";
     private const int DefaultPort = 993;
@@ -20,7 +20,7 @@ public sealed class SeznamMailOptionsValidator : IValidateOptions<SeznamMailOpti
     private const int ConnectTimeoutLimit = 120;
     private const int OperationTimeoutLimit = 600;
 
-    public ValidateOptionsResult Validate(string? name, SeznamMailOptions options)
+    public ValidateOptionsResult Validate(string? name, MailOptions options)
     {
         var failures = new List<string>();
 
@@ -41,7 +41,7 @@ public sealed class SeznamMailOptionsValidator : IValidateOptions<SeznamMailOpti
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
     }
 
-    public static SeznamMailSettings Resolve(SeznamMailOptions options) => new()
+    public static MailSettings Resolve(MailOptions options) => new()
     {
         Host = options.ImapHost?.Trim() ?? DefaultHost,
         Port = ParseInteger(options.ImapPort, 1, PortLimit) ?? DefaultPort,
