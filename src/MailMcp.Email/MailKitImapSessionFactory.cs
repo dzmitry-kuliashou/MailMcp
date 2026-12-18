@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 
-namespace SeznamMailMcp.Email;
+namespace MailMcp.Email;
 
 internal sealed class MailKitImapSessionFactory(SeznamMailSettings settings, ILogger<MailKitImapSession> logger) : IImapSessionFactory
 {

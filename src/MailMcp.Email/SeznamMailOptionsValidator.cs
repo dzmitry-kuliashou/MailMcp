@@ -1,7 +1,7 @@
 using System.Globalization;
 using Microsoft.Extensions.Options;
 
-namespace SeznamMailMcp.Email;
+namespace MailMcp.Email;
 
 public sealed class SeznamMailOptionsValidator : IValidateOptions<SeznamMailOptions>
 {

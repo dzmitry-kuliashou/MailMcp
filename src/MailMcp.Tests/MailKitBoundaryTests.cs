@@ -2,7 +2,7 @@ using System.Reflection;
 using System.Xml.Linq;
 using MailKit.Net.Imap;
 
-namespace SeznamMailMcp.Tests;
+namespace MailMcp.Tests;
 
 public class MailKitBoundaryTests
 {

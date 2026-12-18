@@ -3,7 +3,7 @@ using MailKit.Net.Imap;
 using MailKit.Security;
 using Microsoft.Extensions.Logging;
 
-namespace SeznamMailMcp.Email;
+namespace MailMcp.Email;
 
 internal sealed class MailKitImapSession(SeznamMailSettings settings, ILogger<MailKitImapSession> logger) : IImapSession
 {

@@ -1,6 +1,6 @@
-using SeznamMailMcp.Email;
+using MailMcp.Email;
 
-namespace SeznamMailMcp.Tests;
+namespace MailMcp.Tests;
 
 public class ImapConnectionServiceTests
 {

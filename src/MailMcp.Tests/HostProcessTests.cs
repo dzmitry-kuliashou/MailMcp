@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json.Nodes;
 
-namespace SeznamMailMcp.Tests;
+namespace MailMcp.Tests;
 
 public class HostProcessTests
 {

@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
-using SeznamMailMcp.Email;
+using MailMcp.Email;
 
-namespace SeznamMailMcp.Tests;
+namespace MailMcp.Tests;
 
 internal sealed class FakeImapSessionFactory : IImapSessionFactory
 {

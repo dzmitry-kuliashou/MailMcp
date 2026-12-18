@@ -1,4 +1,4 @@
-namespace SeznamMailMcp.Email;
+namespace MailMcp.Email;
 
 public interface IImapSessionFactory
 {

@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 
-namespace SeznamMailMcp.Email;
+namespace MailMcp.Email;
 
 internal sealed class ImapConnectionService(
     SeznamMailSettings settings,

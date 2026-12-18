@@ -4,7 +4,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
-using SeznamMailMcp.Email;
+using MailMcp.Email;
 
 var builder = Host.CreateApplicationBuilder(args);
 

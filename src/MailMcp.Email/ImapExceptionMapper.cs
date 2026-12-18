@@ -2,7 +2,7 @@ using MailKit;
 using MailKit.Net.Imap;
 using MailKit.Security;
 
-namespace SeznamMailMcp.Email;
+namespace MailMcp.Email;
 
 internal static class ImapExceptionMapper
 {

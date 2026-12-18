@@ -1,6 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 
-namespace SeznamMailMcp.Email;
+namespace MailMcp.Email;
 
 public static class EmailServiceCollectionExtensions
 {

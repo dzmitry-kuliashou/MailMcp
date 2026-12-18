@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using Microsoft.Extensions.Logging;
 
-namespace SeznamMailMcp.Tests;
+namespace MailMcp.Tests;
 
 internal sealed class CapturingLogger<T> : ILogger<T>
 {
