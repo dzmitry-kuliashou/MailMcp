@@ -1,19 +1,18 @@
 using System.Globalization;
+using System.Net;
 using Microsoft.Extensions.Options;
 
 namespace MailMcp.Email.Configuration;
 
 public sealed class MailOptionsValidator : IValidateOptions<MailOptions>
 {
-    private const string DefaultHost = "imap.seznam.cz";
-    private const int DefaultPort = 993;
     private const int DefaultMaxBodyBytes = 262144;
     private const int DefaultMaxAttachmentBytes = 10485760;
     private const int DefaultMaxPageSize = 100;
     private const int DefaultConnectTimeoutSeconds = 15;
     private const int DefaultOperationTimeoutSeconds = 60;
+    private const string DefaultOAuthListenAddress = "127.0.0.1";
 
-    private const int PortLimit = 65535;
     private const int MaxBodyBytesLimit = 4194304;
     private const int MaxAttachmentBytesLimit = 52428800;
     private const int MaxPageSizeLimit = 500;
@@ -24,29 +23,19 @@ public sealed class MailOptionsValidator : IValidateOptions<MailOptions>
     {
         var failures = new List<string>();
 
-        if (options.ImapHost is not null && !IsValidHost(options.ImapHost.Trim()))
-        {
-            failures.Add("SEZNAM_IMAP_HOST must be a valid host name.");
-        }
-
-        ValidateInteger("SEZNAM_IMAP_PORT", options.ImapPort, 1, PortLimit, failures);
-        ValidateRequired("SEZNAM_IMAP_USERNAME", options.ImapUsername, failures);
-        ValidateRequired("SEZNAM_IMAP_PASSWORD", options.ImapPassword, failures);
-        ValidateInteger("SEZNAM_MAX_BODY_BYTES", options.MaxBodyBytes, 1, MaxBodyBytesLimit, failures);
-        ValidateInteger("SEZNAM_MAX_ATTACHMENT_BYTES", options.MaxAttachmentBytes, 1, MaxAttachmentBytesLimit, failures);
-        ValidateInteger("SEZNAM_MAX_PAGE_SIZE", options.MaxPageSize, 1, MaxPageSizeLimit, failures);
-        ValidateInteger("SEZNAM_IMAP_CONNECT_TIMEOUT_SECONDS", options.ImapConnectTimeoutSeconds, 1, ConnectTimeoutLimit, failures);
-        ValidateInteger("SEZNAM_IMAP_OPERATION_TIMEOUT_SECONDS", options.ImapOperationTimeoutSeconds, 1, OperationTimeoutLimit, failures);
+        ValidateInteger("MAILMCP_MAX_BODY_BYTES", options.MaxBodyBytes, 1, MaxBodyBytesLimit, failures);
+        ValidateInteger("MAILMCP_MAX_ATTACHMENT_BYTES", options.MaxAttachmentBytes, 1, MaxAttachmentBytesLimit, failures);
+        ValidateInteger("MAILMCP_MAX_PAGE_SIZE", options.MaxPageSize, 1, MaxPageSizeLimit, failures);
+        ValidateInteger("MAILMCP_IMAP_CONNECT_TIMEOUT_SECONDS", options.ImapConnectTimeoutSeconds, 1, ConnectTimeoutLimit, failures);
+        ValidateInteger("MAILMCP_IMAP_OPERATION_TIMEOUT_SECONDS", options.ImapOperationTimeoutSeconds, 1, OperationTimeoutLimit, failures);
+        ValidateIpAddress("MAILMCP_OAUTH_LISTEN_ADDRESS", options.OAuthListenAddress, failures);
 
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
     }
 
     public static MailSettings Resolve(MailOptions options) => new()
     {
-        Host = options.ImapHost?.Trim() ?? DefaultHost,
-        Port = ParseInteger(options.ImapPort, 1, PortLimit) ?? DefaultPort,
-        Username = options.ImapUsername?.Trim() ?? string.Empty,
-        Password = options.ImapPassword ?? string.Empty,
+        OAuthListenAddress = options.OAuthListenAddress?.Trim() ?? DefaultOAuthListenAddress,
         MaxBodyBytes = ParseInteger(options.MaxBodyBytes, 1, MaxBodyBytesLimit) ?? DefaultMaxBodyBytes,
         MaxAttachmentBytes = ParseInteger(options.MaxAttachmentBytes, 1, MaxAttachmentBytesLimit) ?? DefaultMaxAttachmentBytes,
         MaxPageSize = ParseInteger(options.MaxPageSize, 1, MaxPageSizeLimit) ?? DefaultMaxPageSize,
@@ -54,14 +43,11 @@ public sealed class MailOptionsValidator : IValidateOptions<MailOptions>
         OperationTimeout = ParseInteger(options.ImapOperationTimeoutSeconds, 1, OperationTimeoutLimit) ?? DefaultOperationTimeoutSeconds,
     };
 
-    private static bool IsValidHost(string host) =>
-        host.Length > 0 && Uri.CheckHostName(host) != UriHostNameType.Unknown;
-
-    private static void ValidateRequired(string variable, string? value, List<string> failures)
+    private static void ValidateIpAddress(string variable, string? value, List<string> failures)
     {
-        if (string.IsNullOrWhiteSpace(value))
+        if (value is not null && !IPAddress.TryParse(value.Trim(), out _))
         {
-            failures.Add($"{variable} is required and must not be empty.");
+            failures.Add($"{variable} must be an IP address.");
         }
     }
 

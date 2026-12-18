@@ -252,10 +252,7 @@ public class ImapConnectionServiceTests
         new(
             new MailSettings
             {
-                Host = "imap.seznam.cz",
-                Port = 993,
-                Username = Username,
-                Password = Password,
+                OAuthListenAddress = "127.0.0.1",
                 MaxBodyBytes = 262144,
                 MaxAttachmentBytes = 10485760,
                 MaxPageSize = 100,
@@ -263,5 +260,6 @@ public class ImapConnectionServiceTests
                 OperationTimeout = operationTimeout,
             },
             factory,
+            new FakeMailProvider(),
             logger ?? new CapturingLogger<ImapConnectionService>());
 }

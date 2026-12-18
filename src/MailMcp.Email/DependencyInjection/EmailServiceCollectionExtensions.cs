@@ -1,13 +1,41 @@
 using Microsoft.Extensions.DependencyInjection;
 using MailMcp.Email.Abstractions;
+using MailMcp.Email.Configuration;
 using MailMcp.Email.Imap;
+using MailMcp.Email.OAuth;
+using MailMcp.Email.Providers;
 
 namespace MailMcp.Email.DependencyInjection;
 
 public static class EmailServiceCollectionExtensions
 {
+    public static IServiceCollection AddMailLogin(this IServiceCollection services)
+    {
+        services.AddSingleton(sp => new LoginSettings(sp.GetRequiredService<MailSettings>().OAuthListenAddress));
+        services.AddSingleton<IBrowserLauncher, SystemBrowserLauncher>();
+        services.AddSingleton<LoginCommand>();
+        return services;
+    }
+
     public static IServiceCollection AddMailImap(this IServiceCollection services)
     {
+        services.AddSingleton(new HttpClient());
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<ITokenStore>(sp => new FileTokenStore(
+            FileTokenStore.DefaultDirectory(),
+            sp.GetRequiredService<IMailProvider>().Name));
+        services.AddSingleton(sp =>
+        {
+            var provider = sp.GetRequiredService<IMailProvider>();
+            return new OAuthTokenClient(
+                sp.GetRequiredService<HttpClient>(),
+                provider.OAuth,
+                provider.OAuth.ClientId,
+                provider.OAuth.ClientSecret,
+                sp.GetRequiredService<TimeProvider>());
+        });
+        services.AddSingleton<OAuthTokenService>();
+        services.AddSingleton<IImapAuthenticator, OAuthImapAuthenticator>();
         services.AddSingleton<IImapSessionFactory, MailKitImapSessionFactory>();
         services.AddSingleton<IImapConnection, ImapConnectionService>();
         return services;

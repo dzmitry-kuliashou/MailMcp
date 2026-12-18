@@ -2,12 +2,14 @@ using Microsoft.Extensions.Logging;
 using MailMcp.Email.Abstractions;
 using MailMcp.Email.Errors;
 using MailMcp.Email.Configuration;
+using MailMcp.Email.Providers;
 
 namespace MailMcp.Email.Imap;
 
 internal sealed class ImapConnectionService(
     MailSettings settings,
     IImapSessionFactory sessionFactory,
+    IMailProvider mailProvider,
     ILogger<ImapConnectionService> logger) : IImapConnection, IAsyncDisposable
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
@@ -59,7 +61,7 @@ internal sealed class ImapConnectionService(
         }
         catch (MailAccessException exception) when (reused && exception.IsConnectionLevel)
         {
-            logger.LogInformation("Retrying IMAP operation on a new session for {Host}:{Port}", settings.Host, settings.Port);
+            logger.LogInformation("Retrying IMAP operation on a new session for {Host}:{Port}", mailProvider.ImapEndpoint.Host, mailProvider.ImapEndpoint.Port);
             await ResetSessionAsync();
             var (retrySession, _) = await EnsureSessionAsync(token);
             return await operation(retrySession, token);
@@ -74,7 +76,7 @@ internal sealed class ImapConnectionService(
         }
 
         await ResetSessionAsync();
-        logger.LogDebug("Opening IMAP session to {Host}:{Port}", settings.Host, settings.Port);
+        logger.LogDebug("Opening IMAP session to {Host}:{Port}", mailProvider.ImapEndpoint.Host, mailProvider.ImapEndpoint.Port);
 
         var session = sessionFactory.CreateSession();
         try

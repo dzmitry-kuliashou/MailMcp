@@ -1,1 +1,1 @@
-# SeznamMailMcp
+# MailMcp

@@ -15,7 +15,7 @@ public class HostProcessTests
 
         using var process = Process.Start(new ProcessStartInfo("dotnet")
         {
-            ArgumentList = { hostDll },
+            ArgumentList = { hostDll, "--provider", "seznam" },
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
@@ -23,8 +23,8 @@ public class HostProcessTests
             CreateNoWindow = true,
             Environment =
             {
-                ["SEZNAM_IMAP_USERNAME"] = "test@seznam.cz",
-                ["SEZNAM_IMAP_PASSWORD"] = "test-password",
+                ["SEZNAM_OAUTH_CLIENT_ID"] = "dummy-client-id",
+                ["SEZNAM_OAUTH_CLIENT_SECRET"] = "dummy-client-secret",
             },
         })!;
 

@@ -7,6 +7,7 @@ public enum MailAccessErrorKind
     Timeout,
     FolderNotFound,
     ImapError,
+    AuthorizationRequired,
 }
 
 public sealed class MailAccessException : Exception
@@ -31,6 +32,7 @@ public sealed class MailAccessException : Exception
         MailAccessErrorKind.Timeout => "The IMAP operation timed out.",
         MailAccessErrorKind.FolderNotFound => $"Folder '{RequireFolderName(folderName)}' was not found.",
         MailAccessErrorKind.ImapError => "The IMAP server returned an error.",
+        MailAccessErrorKind.AuthorizationRequired => "Not signed in to the mail provider. Run `MailMcp login`.",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
     };
 

@@ -5,11 +5,12 @@ using Microsoft.Extensions.Logging;
 using MailMcp.Email.Abstractions;
 using MailMcp.Email.Errors;
 using MailMcp.Email.Configuration;
+using MailMcp.Email.Providers;
 using IImapFolder = MailMcp.Email.Abstractions.IImapFolder;
 
 namespace MailMcp.Email.Imap;
 
-internal sealed class MailKitImapSession(MailSettings settings, ILogger<MailKitImapSession> logger) : IImapSession
+internal sealed class MailKitImapSession(MailSettings settings, IMailProvider mailProvider, IImapAuthenticator authenticator, ILogger<MailKitImapSession> logger) : IImapSession
 {
     private const int DisconnectTimeoutSeconds = 5;
 
@@ -19,17 +20,13 @@ internal sealed class MailKitImapSession(MailSettings settings, ILogger<MailKitI
 
     public Task ConnectAsync(CancellationToken cancellationToken) =>
         RunAsync(
-            token => _client.ConnectAsync(settings.Host, settings.Port, SecureSocketOptions.SslOnConnect, token),
+            token => _client.ConnectAsync(mailProvider.ImapEndpoint.Host, mailProvider.ImapEndpoint.Port, SecureSocketOptions.SslOnConnect, token),
             settings.ConnectTimeout,
             cancellationToken);
 
     public Task AuthenticateAsync(CancellationToken cancellationToken) =>
         RunAsync(
-            token =>
-            {
-                _client.AuthenticationMechanisms.Remove("XOAUTH2");
-                return _client.AuthenticateAsync(settings.Username, settings.Password, token);
-            },
+            token => authenticator.AuthenticateAsync(_client, token),
             settings.ConnectTimeout,
             cancellationToken);
 
