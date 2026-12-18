@@ -59,7 +59,10 @@ public class HostProcessTests
             Assert.NotNull(initialize["result"]);
 
             var toolsList = messages.Single(message => (int?)message["id"] == 2);
-            Assert.Empty(toolsList["result"]!["tools"]!.AsArray());
+            var listFolders = Assert.Single(
+                toolsList["result"]!["tools"]!.AsArray(),
+                tool => (string?)tool!["name"] == "list_folders")!;
+            Assert.NotNull(listFolders["inputSchema"]!["properties"]!["include_subfolders"]);
 
             Assert.False(string.IsNullOrWhiteSpace(stderr), "Host wrote no logs to stderr.");
             Assert.Equal(0, process.ExitCode);

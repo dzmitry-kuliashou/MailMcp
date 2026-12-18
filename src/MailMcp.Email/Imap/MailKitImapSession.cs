@@ -7,6 +7,7 @@ using MailMcp.Email.Errors;
 using MailMcp.Email.Configuration;
 using MailMcp.Email.Providers;
 using IImapFolder = MailMcp.Email.Abstractions.IImapFolder;
+using MailFolder = MailMcp.Email.Folders.MailFolder;
 
 namespace MailMcp.Email.Imap;
 
@@ -41,6 +42,44 @@ internal sealed class MailKitImapSession(MailSettings settings, IMailProvider ma
             settings.OperationTimeout,
             cancellationToken,
             folderName);
+
+    public Task<IReadOnlyList<MailFolder>> ListFoldersAsync(bool includeSubfolders, CancellationToken cancellationToken) =>
+        RunValueAsync(
+            async token =>
+            {
+                var personalNamespace = _client.PersonalNamespaces.FirstOrDefault()
+                    ?? throw new InvalidOperationException("The IMAP server reported no personal namespace.");
+
+                var result = new List<MailFolder>();
+                await CollectFoldersAsync(_client.GetFolder(personalNamespace), includeSubfolders, result, token);
+                return (IReadOnlyList<MailFolder>)result;
+            },
+            settings.OperationTimeout,
+            cancellationToken);
+
+    private static async Task CollectFoldersAsync(
+        MailKit.IMailFolder parent,
+        bool recurse,
+        List<MailFolder> result,
+        CancellationToken cancellationToken)
+    {
+        var children = await parent.GetSubfoldersAsync(StatusItems.None, subscribedOnly: false, cancellationToken);
+
+        foreach (var child in children)
+        {
+            if (child.Attributes.HasFlag(FolderAttributes.NonExistent))
+            {
+                continue;
+            }
+
+            result.Add(new MailFolder(child.Name, child.FullName));
+
+            if (recurse && !child.Attributes.HasFlag(FolderAttributes.NoInferiors))
+            {
+                await CollectFoldersAsync(child, recurse, result, cancellationToken);
+            }
+        }
+    }
 
     public Task DisconnectAsync(CancellationToken cancellationToken) =>
         RunAsync(

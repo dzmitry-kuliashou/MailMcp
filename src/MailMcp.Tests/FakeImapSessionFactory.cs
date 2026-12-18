@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
-using MailMcp.Email;
 using MailMcp.Email.Abstractions;
+using MailMcp.Email.Folders;
 
 namespace MailMcp.Tests;
 
@@ -16,6 +16,10 @@ internal sealed class FakeImapSessionFactory : IImapSessionFactory
     public ConcurrentQueue<Exception> AuthenticateFailures { get; } = new();
 
     public ConcurrentQueue<Exception> OpenFolderFailures { get; } = new();
+
+    public ConcurrentQueue<Exception> ListFoldersFailures { get; } = new();
+
+    public IReadOnlyList<string> FolderFullNames { get; set; } = ["INBOX", "Archive", "Archive/2024"];
 
     public bool HangOnConnect { get; set; }
 
@@ -70,6 +74,8 @@ internal sealed class FakeImapSession(FakeImapSessionFactory factory) : IImapSes
 
     public ConcurrentQueue<string> OpenedFolders { get; } = new();
 
+    public ConcurrentQueue<bool> ListFoldersRequests { get; } = new();
+
     public bool IsConnected => _connected;
 
     public async Task ConnectAsync(CancellationToken cancellationToken)
@@ -121,6 +127,21 @@ internal sealed class FakeImapSession(FakeImapSessionFactory factory) : IImapSes
         {
             factory.RecordOpenEnd();
         }
+    }
+
+    public Task<IReadOnlyList<MailFolder>> ListFoldersAsync(bool includeSubfolders, CancellationToken cancellationToken)
+    {
+        ListFoldersRequests.Enqueue(includeSubfolders);
+        if (factory.ListFoldersFailures.TryDequeue(out var failure))
+        {
+            throw failure;
+        }
+
+        IReadOnlyList<MailFolder> folders = factory.FolderFullNames
+            .Where(fullName => includeSubfolders || !fullName.Contains('/'))
+            .Select(fullName => new MailFolder(fullName[(fullName.LastIndexOf('/') + 1)..], fullName))
+            .ToList();
+        return Task.FromResult(folders);
     }
 
     public Task DisconnectAsync(CancellationToken cancellationToken)
