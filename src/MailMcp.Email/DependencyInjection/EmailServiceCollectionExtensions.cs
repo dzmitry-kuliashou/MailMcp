@@ -5,6 +5,7 @@ using MailMcp.Email.Folders;
 using MailMcp.Email.Imap;
 using MailMcp.Email.OAuth;
 using MailMcp.Email.Providers;
+using MailMcp.Email.Search;
 
 namespace MailMcp.Email.DependencyInjection;
 
@@ -40,6 +41,7 @@ public static class EmailServiceCollectionExtensions
         services.AddSingleton<IImapSessionFactory, MailKitImapSessionFactory>();
         services.AddSingleton<IImapConnection, ImapConnectionService>();
         services.AddSingleton<IMailFolderService, MailFolderService>();
+        services.AddSingleton<IMailSearchService, MailSearchService>();
         return services;
     }
 }

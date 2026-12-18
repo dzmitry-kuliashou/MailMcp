@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using MailMcp.Email.Abstractions;
 using MailMcp.Email.Folders;
+using MailMcp.Email.Search;
 
 namespace MailMcp.Tests;
 
@@ -19,7 +21,11 @@ internal sealed class FakeImapSessionFactory : IImapSessionFactory
 
     public ConcurrentQueue<Exception> ListFoldersFailures { get; } = new();
 
+    public ConcurrentQueue<Exception> SearchFailures { get; } = new();
+
     public IReadOnlyList<string> FolderFullNames { get; set; } = ["INBOX", "Archive", "Archive/2024"];
+
+    public IReadOnlyList<MailMessageSummary> SearchMessages { get; set; } = [];
 
     public bool HangOnConnect { get; set; }
 
@@ -75,6 +81,8 @@ internal sealed class FakeImapSession(FakeImapSessionFactory factory) : IImapSes
     public ConcurrentQueue<string> OpenedFolders { get; } = new();
 
     public ConcurrentQueue<bool> ListFoldersRequests { get; } = new();
+
+    public ConcurrentQueue<FakeSearchRequest> SearchRequests { get; } = new();
 
     public bool IsConnected => _connected;
 
@@ -144,6 +152,20 @@ internal sealed class FakeImapSession(FakeImapSessionFactory factory) : IImapSes
         return Task.FromResult(folders);
     }
 
+    public async Task<MailSearchPage> SearchMessagesAsync(string folderName, MailSearchCriteria criteria, int offset, int limit, CancellationToken cancellationToken)
+    {
+        await OpenFolderReadOnlyAsync(folderName, cancellationToken);
+        SearchRequests.Enqueue(new FakeSearchRequest(folderName, criteria, offset, limit));
+        if (factory.SearchFailures.TryDequeue(out var failure))
+        {
+            throw failure;
+        }
+
+        var byUid = factory.SearchMessages.ToDictionary(message => uint.Parse(message.Id, CultureInfo.InvariantCulture));
+        var (total, pageUids) = SearchPaging.Page(byUid.Keys, offset, limit);
+        return new MailSearchPage(total, pageUids.Select(uid => byUid[uid]).ToList());
+    }
+
     public Task DisconnectAsync(CancellationToken cancellationToken)
     {
         Interlocked.Increment(ref _disconnectCalls);
@@ -160,5 +182,7 @@ internal sealed class FakeImapSession(FakeImapSessionFactory factory) : IImapSes
 
     public void Drop() => _connected = false;
 }
+
+internal sealed record FakeSearchRequest(string Folder, MailSearchCriteria Criteria, int Offset, int Limit);
 
 internal sealed record FakeImapFolder(string FullName, int MessageCount, uint UidValidity) : IImapFolder;

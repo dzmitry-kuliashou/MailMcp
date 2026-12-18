@@ -1,3 +1,4 @@
+using System.Globalization;
 using MailKit;
 using MailKit.Net.Imap;
 using MailKit.Security;
@@ -6,6 +7,7 @@ using MailMcp.Email.Abstractions;
 using MailMcp.Email.Errors;
 using MailMcp.Email.Configuration;
 using MailMcp.Email.Providers;
+using MailMcp.Email.Search;
 using IImapFolder = MailMcp.Email.Abstractions.IImapFolder;
 using MailFolder = MailMcp.Email.Folders.MailFolder;
 
@@ -56,6 +58,50 @@ internal sealed class MailKitImapSession(MailSettings settings, IMailProvider ma
             },
             settings.OperationTimeout,
             cancellationToken);
+
+    public Task<MailSearchPage> SearchMessagesAsync(string folderName, MailSearchCriteria criteria, int offset, int limit, CancellationToken cancellationToken) =>
+        RunValueAsync(
+            async token =>
+            {
+                var folder = await _client.GetFolderAsync(folderName, token);
+                await folder.OpenAsync(FolderAccess.ReadOnly, token);
+
+                var found = await folder.SearchAsync(MailKitSearchQueryBuilder.Build(criteria), token);
+                var (total, pageUids) = SearchPaging.Page(found.Select(uid => uid.Id).ToArray(), offset, limit);
+                if (pageUids.Count == 0)
+                {
+                    return new MailSearchPage(total, []);
+                }
+
+                var summaries = await folder.FetchAsync(
+                    pageUids.Select(uid => new UniqueId(uid)).ToArray(),
+                    MessageSummaryItems.UniqueId | MessageSummaryItems.Envelope | MessageSummaryItems.Flags | MessageSummaryItems.BodyStructure,
+                    token);
+
+                var byUid = summaries.ToDictionary(summary => summary.UniqueId.Id);
+                var messages = pageUids
+                    .Where(byUid.ContainsKey)
+                    .Select(uid => ToSummary(folder.FullName, byUid[uid]))
+                    .ToList();
+                return new MailSearchPage(total, messages);
+            },
+            settings.OperationTimeout,
+            cancellationToken,
+            folderName);
+
+    private static MailMessageSummary ToSummary(string folderFullName, IMessageSummary summary)
+    {
+        var envelope = summary.Envelope;
+        return new MailMessageSummary(
+            summary.UniqueId.Id.ToString(CultureInfo.InvariantCulture),
+            folderFullName,
+            envelope?.From.Mailboxes.FirstOrDefault()?.Address ?? string.Empty,
+            envelope?.To.Mailboxes.Select(mailbox => mailbox.Address).ToList() ?? [],
+            envelope?.Subject ?? string.Empty,
+            envelope?.Date,
+            summary.Flags?.HasFlag(MessageFlags.Seen) ?? false,
+            summary.Body is not null && summary.Attachments.Any());
+    }
 
     private static async Task CollectFoldersAsync(
         MailKit.IMailFolder parent,
