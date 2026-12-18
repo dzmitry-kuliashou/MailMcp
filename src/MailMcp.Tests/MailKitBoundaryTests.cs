@@ -17,15 +17,15 @@ public class MailKitBoundaryTests
             .Select(Path.GetFileName)
             .ToArray();
 
-        Assert.Equal(new[] { "SeznamMailMcp.Email.csproj" }, referencing);
+        Assert.Equal(new[] { "MailMcp.Email.csproj" }, referencing);
     }
 
     [Fact]
     public void HostPublicTypesExposeNoMailKitTypes()
     {
-        var host = Assembly.Load("SeznamMailMcp");
+        var host = Assembly.Load("MailMcp");
 
-        Assert.Equal("SeznamMailMcp", host.GetName().Name);
+        Assert.Equal("MailMcp", host.GetName().Name);
         var leaking = host.GetExportedTypes()
             .Where(ExposesMailKit)
             .Select(type => type.FullName)

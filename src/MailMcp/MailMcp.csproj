@@ -10,7 +10,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\SeznamMailMcp.Email\SeznamMailMcp.Email.csproj" />
+    <ProjectReference Include="..\MailMcp.Email\MailMcp.Email.csproj" />
   </ItemGroup>
 
 </Project>

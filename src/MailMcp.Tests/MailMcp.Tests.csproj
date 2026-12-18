@@ -12,8 +12,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\SeznamMailMcp\SeznamMailMcp.csproj" />
-    <ProjectReference Include="..\SeznamMailMcp.Email\SeznamMailMcp.Email.csproj" />
+    <ProjectReference Include="..\MailMcp\MailMcp.csproj" />
+    <ProjectReference Include="..\MailMcp.Email\MailMcp.Email.csproj" />
   </ItemGroup>
 
   <ItemGroup>

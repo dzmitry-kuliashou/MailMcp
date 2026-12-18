@@ -9,7 +9,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="SeznamMailMcp.Tests" />
+    <InternalsVisibleTo Include="MailMcp.Tests" />
   </ItemGroup>
 
 </Project>

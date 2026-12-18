@@ -5,11 +5,11 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{827E0CD3-B72D-47B6-A68D-7590B98EB39B}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SeznamMailMcp", "src\SeznamMailMcp\SeznamMailMcp.csproj", "{B955AF50-9E25-4CAB-B84D-0E32E251743E}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MailMcp", "src\MailMcp\MailMcp.csproj", "{B955AF50-9E25-4CAB-B84D-0E32E251743E}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SeznamMailMcp.Email", "src\SeznamMailMcp.Email\SeznamMailMcp.Email.csproj", "{22480A1D-DF9D-4D03-8046-F402FF720ABF}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MailMcp.Email", "src\MailMcp.Email\MailMcp.Email.csproj", "{22480A1D-DF9D-4D03-8046-F402FF720ABF}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SeznamMailMcp.Tests", "src\SeznamMailMcp.Tests\SeznamMailMcp.Tests.csproj", "{21207391-3DD7-46D6-927A-BB2D56DCDAAB}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MailMcp.Tests", "src\MailMcp.Tests\MailMcp.Tests.csproj", "{21207391-3DD7-46D6-927A-BB2D56DCDAAB}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
