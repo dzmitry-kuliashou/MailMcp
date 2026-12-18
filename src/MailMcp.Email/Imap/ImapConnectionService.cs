@@ -1,6 +1,9 @@
 using Microsoft.Extensions.Logging;
+using MailMcp.Email.Abstractions;
+using MailMcp.Email.Errors;
+using MailMcp.Email.Configuration;
 
-namespace MailMcp.Email;
+namespace MailMcp.Email.Imap;
 
 internal sealed class ImapConnectionService(
     MailSettings settings,

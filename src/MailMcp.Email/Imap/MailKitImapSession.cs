@@ -2,8 +2,12 @@ using MailKit;
 using MailKit.Net.Imap;
 using MailKit.Security;
 using Microsoft.Extensions.Logging;
+using MailMcp.Email.Abstractions;
+using MailMcp.Email.Errors;
+using MailMcp.Email.Configuration;
+using IImapFolder = MailMcp.Email.Abstractions.IImapFolder;
 
-namespace MailMcp.Email;
+namespace MailMcp.Email.Imap;
 
 internal sealed class MailKitImapSession(MailSettings settings, ILogger<MailKitImapSession> logger) : IImapSession
 {

@@ -4,7 +4,8 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
-using MailMcp.Email;
+using MailMcp.Email.Configuration;
+using MailMcp.Email.DependencyInjection;
 
 var builder = Host.CreateApplicationBuilder(args);
 

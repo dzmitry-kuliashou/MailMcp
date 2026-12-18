@@ -2,6 +2,8 @@ using MailKit;
 using MailKit.Net.Imap;
 using MailKit.Security;
 using MailMcp.Email;
+using MailMcp.Email.Errors;
+using MailMcp.Email.Imap;
 
 namespace MailMcp.Tests;
 

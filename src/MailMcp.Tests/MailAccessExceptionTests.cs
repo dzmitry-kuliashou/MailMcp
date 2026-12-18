@@ -1,4 +1,5 @@
 using MailMcp.Email;
+using MailMcp.Email.Errors;
 
 namespace MailMcp.Tests;
 

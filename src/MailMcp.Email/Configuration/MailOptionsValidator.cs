@@ -1,7 +1,7 @@
 using System.Globalization;
 using Microsoft.Extensions.Options;
 
-namespace MailMcp.Email;
+namespace MailMcp.Email.Configuration;
 
 public sealed class MailOptionsValidator : IValidateOptions<MailOptions>
 {

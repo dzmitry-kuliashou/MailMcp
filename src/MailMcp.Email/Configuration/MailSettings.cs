@@ -1,4 +1,4 @@
-namespace MailMcp.Email;
+namespace MailMcp.Email.Configuration;
 
 public sealed class MailSettings
 {

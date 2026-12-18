@@ -1,6 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
+using MailMcp.Email.Abstractions;
+using MailMcp.Email.Imap;
 
-namespace MailMcp.Email;
+namespace MailMcp.Email.DependencyInjection;
 
 public static class EmailServiceCollectionExtensions
 {

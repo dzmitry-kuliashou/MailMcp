@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Options;
 using MailMcp.Email;
+using MailMcp.Email.Configuration;
 
 namespace MailMcp.Tests;
 

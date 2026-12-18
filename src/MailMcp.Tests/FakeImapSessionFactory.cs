@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using MailMcp.Email;
+using MailMcp.Email.Abstractions;
 
 namespace MailMcp.Tests;
 

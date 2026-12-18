@@ -1,8 +1,9 @@
 using MailKit;
 using MailKit.Net.Imap;
 using MailKit.Security;
+using MailMcp.Email.Errors;
 
-namespace MailMcp.Email;
+namespace MailMcp.Email.Imap;
 
 internal static class ImapExceptionMapper
 {

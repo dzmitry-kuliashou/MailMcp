@@ -1,4 +1,4 @@
-namespace MailMcp.Email;
+namespace MailMcp.Email.Errors;
 
 public enum MailAccessErrorKind
 {

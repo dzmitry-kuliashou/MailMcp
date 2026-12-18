@@ -1,4 +1,8 @@
 using MailMcp.Email;
+using MailMcp.Email.Abstractions;
+using MailMcp.Email.Errors;
+using MailMcp.Email.Configuration;
+using MailMcp.Email.Imap;
 
 namespace MailMcp.Tests;
 
