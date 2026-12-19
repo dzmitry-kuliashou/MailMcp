@@ -1,11 +1,14 @@
 using System.Globalization;
+using System.Text;
 using MailKit;
 using MailKit.Net.Imap;
 using MailKit.Security;
+using MimeKit;
 using Microsoft.Extensions.Logging;
 using MailMcp.Email.Abstractions;
 using MailMcp.Email.Errors;
 using MailMcp.Email.Configuration;
+using MailMcp.Email.Messages;
 using MailMcp.Email.Providers;
 using MailMcp.Email.Search;
 using IImapFolder = MailMcp.Email.Abstractions.IImapFolder;
@@ -16,6 +19,7 @@ namespace MailMcp.Email.Imap;
 internal sealed class MailKitImapSession(MailSettings settings, IMailProvider mailProvider, IImapAuthenticator authenticator, ILogger<MailKitImapSession> logger) : IImapSession
 {
     private const int DisconnectTimeoutSeconds = 5;
+    private const int ReadChunkChars = 8192;
 
     private readonly ImapClient _client = new() { Timeout = settings.OperationTimeout * 1000 };
 
@@ -88,6 +92,121 @@ internal sealed class MailKitImapSession(MailSettings settings, IMailProvider ma
             settings.OperationTimeout,
             cancellationToken,
             folderName);
+
+    public Task<MailMessageContent?> FetchMessageAsync(string folderName, uint uid, int maxBodyBytes, CancellationToken cancellationToken) =>
+        RunValueAsync(
+            async token =>
+            {
+                var folder = await _client.GetFolderAsync(folderName, token);
+                await folder.OpenAsync(FolderAccess.ReadOnly, token);
+
+                var uniqueId = new UniqueId(uid);
+                var summaries = await folder.FetchAsync(
+                    [uniqueId],
+                    MessageSummaryItems.UniqueId | MessageSummaryItems.Envelope | MessageSummaryItems.Flags | MessageSummaryItems.BodyStructure,
+                    token);
+                var summary = summaries.FirstOrDefault();
+                if (summary is null)
+                {
+                    return null;
+                }
+
+                var text = await ReadBodyAsync(folder, uniqueId, summary.TextBody, maxBodyBytes, token);
+                var html = await ReadBodyAsync(folder, uniqueId, summary.HtmlBody, maxBodyBytes, token);
+                var headers = MessageHeaderMapper.Map(summary.Envelope);
+
+                return new MailMessageContent(
+                    uid.ToString(CultureInfo.InvariantCulture),
+                    folder.FullName,
+                    headers.From,
+                    headers.To,
+                    headers.Cc,
+                    headers.Subject,
+                    headers.Date,
+                    text.Text,
+                    html.Text,
+                    summary.Flags?.HasFlag(MessageFlags.Seen) ?? false,
+                    text.Truncated || html.Truncated,
+                    ToAttachments(summary));
+            },
+            settings.OperationTimeout,
+            cancellationToken,
+            folderName);
+
+    private static async Task<(string? Text, bool Truncated)> ReadBodyAsync(
+        MailKit.IMailFolder folder,
+        UniqueId uid,
+        BodyPartText? part,
+        int maxBodyBytes,
+        CancellationToken cancellationToken)
+    {
+        if (part is null)
+        {
+            return (null, false);
+        }
+
+        if (await folder.GetBodyPartAsync(uid, part, cancellationToken) is not TextPart textPart)
+        {
+            return (null, false);
+        }
+
+        if (textPart.Content is null)
+        {
+            return (string.Empty, false);
+        }
+
+        using var stream = textPart.Content.Open();
+        using var reader = new StreamReader(stream, ResolveEncoding(textPart), detectEncodingFromByteOrderMarks: false);
+
+        var limit = (long)maxBodyBytes + 1;
+        var builder = new StringBuilder();
+        var buffer = new char[ReadChunkChars];
+        while (builder.Length < limit)
+        {
+            var wanted = (int)Math.Min(buffer.Length, limit - builder.Length);
+            var read = await reader.ReadAsync(buffer.AsMemory(0, wanted), cancellationToken);
+            if (read == 0)
+            {
+                break;
+            }
+
+            builder.Append(buffer, 0, read);
+        }
+
+        var (text, truncated) = BodyTruncation.Truncate(builder.ToString(), maxBodyBytes);
+        return (text, truncated);
+    }
+
+    private static Encoding ResolveEncoding(TextPart part)
+    {
+        try
+        {
+            var encoding = part.ContentType.CharsetEncoding;
+            return encoding is null
+                ? Encoding.UTF8
+                : Encoding.GetEncoding(encoding.CodePage, EncoderFallback.ReplacementFallback, DecoderFallback.ReplacementFallback);
+        }
+        catch (Exception exception) when (exception is NotSupportedException or ArgumentException)
+        {
+            return Encoding.UTF8;
+        }
+    }
+
+    private static List<MailAttachmentInfo> ToAttachments(IMessageSummary summary)
+    {
+        var attachments = summary.Attachments.ToList();
+        attachments.AddRange(summary.BodyParts.Where(part =>
+            !part.IsAttachment && part.FileName is not null && !attachments.Contains(part)));
+
+        return attachments
+            .Where(part => !ReferenceEquals(part, summary.TextBody) && !ReferenceEquals(part, summary.HtmlBody))
+            .Select(part => new MailAttachmentInfo(
+                AttachmentIds.Format(part.PartSpecifier),
+                part.FileName,
+                part.ContentType.MimeType.ToLowerInvariant(),
+                part.Octets))
+            .ToList();
+    }
 
     private static MailMessageSummary ToSummary(string folderFullName, IMessageSummary summary)
     {

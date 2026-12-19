@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using MailMcp.Email.Abstractions;
 using MailMcp.Email.Folders;
+using MailMcp.Email.Messages;
 using MailMcp.Email.Search;
 
 namespace MailMcp.Tests;
@@ -25,7 +26,11 @@ internal sealed class FakeImapSessionFactory : IImapSessionFactory
 
     public IReadOnlyList<string> FolderFullNames { get; set; } = ["INBOX", "Archive", "Archive/2024"];
 
+    public ConcurrentQueue<Exception> FetchMessageFailures { get; } = new();
+
     public IReadOnlyList<MailMessageSummary> SearchMessages { get; set; } = [];
+
+    public IDictionary<uint, MailMessageContent> Messages { get; } = new Dictionary<uint, MailMessageContent>();
 
     public bool HangOnConnect { get; set; }
 
@@ -83,6 +88,8 @@ internal sealed class FakeImapSession(FakeImapSessionFactory factory) : IImapSes
     public ConcurrentQueue<bool> ListFoldersRequests { get; } = new();
 
     public ConcurrentQueue<FakeSearchRequest> SearchRequests { get; } = new();
+
+    public ConcurrentQueue<FakeFetchMessageRequest> FetchMessageRequests { get; } = new();
 
     public bool IsConnected => _connected;
 
@@ -166,6 +173,18 @@ internal sealed class FakeImapSession(FakeImapSessionFactory factory) : IImapSes
         return new MailSearchPage(total, pageUids.Select(uid => byUid[uid]).ToList());
     }
 
+    public async Task<MailMessageContent?> FetchMessageAsync(string folderName, uint uid, int maxBodyBytes, CancellationToken cancellationToken)
+    {
+        await OpenFolderReadOnlyAsync(folderName, cancellationToken);
+        FetchMessageRequests.Enqueue(new FakeFetchMessageRequest(folderName, uid, maxBodyBytes));
+        if (factory.FetchMessageFailures.TryDequeue(out var failure))
+        {
+            throw failure;
+        }
+
+        return factory.Messages.TryGetValue(uid, out var message) ? message : null;
+    }
+
     public Task DisconnectAsync(CancellationToken cancellationToken)
     {
         Interlocked.Increment(ref _disconnectCalls);
@@ -184,5 +203,7 @@ internal sealed class FakeImapSession(FakeImapSessionFactory factory) : IImapSes
 }
 
 internal sealed record FakeSearchRequest(string Folder, MailSearchCriteria Criteria, int Offset, int Limit);
+
+internal sealed record FakeFetchMessageRequest(string Folder, uint Uid, int MaxBodyBytes);
 
 internal sealed record FakeImapFolder(string FullName, int MessageCount, uint UidValidity) : IImapFolder;

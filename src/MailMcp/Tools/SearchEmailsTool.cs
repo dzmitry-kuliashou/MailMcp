@@ -53,7 +53,7 @@ public sealed class SearchEmailsTool(IMailSearchService searchService)
             var page = await searchService.SearchAsync(folder, criteria, limit, offset, cancellationToken);
             return new SearchEmailsResult(page.Total, [.. page.Messages.Select(ToEmailSummary)]);
         }
-        catch (Exception exception) when (exception is MailSearchArgumentException or MailAccessException)
+        catch (Exception exception) when (exception is MailArgumentException or MailAccessException)
         {
             throw new McpException(exception.Message);
         }

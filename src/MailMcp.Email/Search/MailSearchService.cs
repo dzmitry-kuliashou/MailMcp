@@ -15,17 +15,17 @@ internal sealed class MailSearchService(IImapConnection connection, MailSettings
 
         if (limit is <= 0)
         {
-            throw new MailSearchArgumentException("limit must be greater than 0.");
+            throw new MailArgumentException("limit must be greater than 0.");
         }
 
         if (offset < 0)
         {
-            throw new MailSearchArgumentException("offset must not be negative.");
+            throw new MailArgumentException("offset must not be negative.");
         }
 
         if (criteria.After > criteria.Before)
         {
-            throw new MailSearchArgumentException("after must not be later than before.");
+            throw new MailArgumentException("after must not be later than before.");
         }
 
         var folderName = string.IsNullOrWhiteSpace(folder) ? DefaultFolder : folder;

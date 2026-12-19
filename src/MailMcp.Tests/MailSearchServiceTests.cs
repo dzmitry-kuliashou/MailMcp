@@ -54,7 +54,7 @@ public class MailSearchServiceTests
         var service = CreateService(factory, out var connection);
         await using var _ = connection;
 
-        await Assert.ThrowsAsync<MailSearchArgumentException>(
+        await Assert.ThrowsAsync<MailArgumentException>(
             () => service.SearchAsync("INBOX", NoFilters, limit, 0, CancellationToken.None));
 
         Assert.Empty(factory.Sessions);
@@ -67,7 +67,7 @@ public class MailSearchServiceTests
         var service = CreateService(factory, out var connection);
         await using var _ = connection;
 
-        await Assert.ThrowsAsync<MailSearchArgumentException>(
+        await Assert.ThrowsAsync<MailArgumentException>(
             () => service.SearchAsync("INBOX", NoFilters, 10, -1, CancellationToken.None));
 
         Assert.Empty(factory.Sessions);
@@ -107,7 +107,7 @@ public class MailSearchServiceTests
         await using var _ = connection;
         var criteria = new MailSearchCriteria(After: new DateOnly(2024, 5, 2), Before: new DateOnly(2024, 5, 1));
 
-        await Assert.ThrowsAsync<MailSearchArgumentException>(
+        await Assert.ThrowsAsync<MailArgumentException>(
             () => service.SearchAsync("INBOX", criteria, 10, 0, CancellationToken.None));
 
         Assert.Empty(factory.Sessions);

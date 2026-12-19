@@ -3,6 +3,7 @@ using MailMcp.Email.Abstractions;
 using MailMcp.Email.Configuration;
 using MailMcp.Email.Folders;
 using MailMcp.Email.Imap;
+using MailMcp.Email.Messages;
 using MailMcp.Email.OAuth;
 using MailMcp.Email.Providers;
 using MailMcp.Email.Search;
@@ -42,6 +43,7 @@ public static class EmailServiceCollectionExtensions
         services.AddSingleton<IImapConnection, ImapConnectionService>();
         services.AddSingleton<IMailFolderService, MailFolderService>();
         services.AddSingleton<IMailSearchService, MailSearchService>();
+        services.AddSingleton<IMailMessageService, MailMessageService>();
         return services;
     }
 }
