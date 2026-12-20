@@ -20,5 +20,7 @@ public interface IImapSession : IAsyncDisposable
 
     Task<MailMessageContent?> FetchMessageAsync(string folderName, uint uid, int maxBodyBytes, CancellationToken cancellationToken);
 
+    Task<MailAttachmentContent?> FetchAttachmentAsync(string folderName, uint uid, string partSpecifier, int maxBytes, CancellationToken cancellationToken);
+
     Task DisconnectAsync(CancellationToken cancellationToken);
 }

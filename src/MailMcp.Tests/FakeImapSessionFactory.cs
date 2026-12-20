@@ -28,6 +28,11 @@ internal sealed class FakeImapSessionFactory : IImapSessionFactory
 
     public ConcurrentQueue<Exception> FetchMessageFailures { get; } = new();
 
+    public ConcurrentQueue<Exception> FetchAttachmentFailures { get; } = new();
+
+    public IDictionary<(uint Uid, string PartSpecifier), MailAttachmentContent> Attachments { get; } =
+        new Dictionary<(uint Uid, string PartSpecifier), MailAttachmentContent>();
+
     public IReadOnlyList<MailMessageSummary> SearchMessages { get; set; } = [];
 
     public IDictionary<uint, MailMessageContent> Messages { get; } = new Dictionary<uint, MailMessageContent>();
@@ -90,6 +95,8 @@ internal sealed class FakeImapSession(FakeImapSessionFactory factory) : IImapSes
     public ConcurrentQueue<FakeSearchRequest> SearchRequests { get; } = new();
 
     public ConcurrentQueue<FakeFetchMessageRequest> FetchMessageRequests { get; } = new();
+
+    public ConcurrentQueue<FakeFetchAttachmentRequest> FetchAttachmentRequests { get; } = new();
 
     public bool IsConnected => _connected;
 
@@ -185,6 +192,18 @@ internal sealed class FakeImapSession(FakeImapSessionFactory factory) : IImapSes
         return factory.Messages.TryGetValue(uid, out var message) ? message : null;
     }
 
+    public async Task<MailAttachmentContent?> FetchAttachmentAsync(string folderName, uint uid, string partSpecifier, int maxBytes, CancellationToken cancellationToken)
+    {
+        await OpenFolderReadOnlyAsync(folderName, cancellationToken);
+        FetchAttachmentRequests.Enqueue(new FakeFetchAttachmentRequest(folderName, uid, partSpecifier, maxBytes));
+        if (factory.FetchAttachmentFailures.TryDequeue(out var failure))
+        {
+            throw failure;
+        }
+
+        return factory.Attachments.TryGetValue((uid, partSpecifier), out var attachment) ? attachment : null;
+    }
+
     public Task DisconnectAsync(CancellationToken cancellationToken)
     {
         Interlocked.Increment(ref _disconnectCalls);
@@ -205,5 +224,7 @@ internal sealed class FakeImapSession(FakeImapSessionFactory factory) : IImapSes
 internal sealed record FakeSearchRequest(string Folder, MailSearchCriteria Criteria, int Offset, int Limit);
 
 internal sealed record FakeFetchMessageRequest(string Folder, uint Uid, int MaxBodyBytes);
+
+internal sealed record FakeFetchAttachmentRequest(string Folder, uint Uid, string PartSpecifier, int MaxBytes);
 
 internal sealed record FakeImapFolder(string FullName, int MessageCount, uint UidValidity) : IImapFolder;

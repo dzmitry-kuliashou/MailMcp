@@ -133,6 +133,69 @@ internal sealed class MailKitImapSession(MailSettings settings, IMailProvider ma
             cancellationToken,
             folderName);
 
+    public Task<MailAttachmentContent?> FetchAttachmentAsync(
+        string folderName,
+        uint uid,
+        string partSpecifier,
+        int maxBytes,
+        CancellationToken cancellationToken) =>
+        RunValueAsync(
+            async token =>
+            {
+                var folder = await _client.GetFolderAsync(folderName, token);
+                await folder.OpenAsync(FolderAccess.ReadOnly, token);
+
+                var uniqueId = new UniqueId(uid);
+                var summaries = await folder.FetchAsync([uniqueId], MessageSummaryItems.UniqueId | MessageSummaryItems.BodyStructure, token);
+                var summary = summaries.FirstOrDefault();
+                if (summary is null)
+                {
+                    return null;
+                }
+
+                var part = AttachmentSelection.Select(summary).FirstOrDefault(p => p.PartSpecifier == partSpecifier)
+                    ?? throw new MailAccessException(
+                        MailAccessErrorKind.AttachmentNotFound,
+                        folder.FullName,
+                        uid.ToString(CultureInfo.InvariantCulture),
+                        AttachmentIds.Format(partSpecifier));
+
+                var encoding = ParseEncoding(part.ContentTransferEncoding);
+                var minimum = AttachmentSizeLimits.MinimumDecodedSize(encoding, part.Octets);
+                if (minimum > maxBytes)
+                {
+                    throw new MailAccessException(
+                        MailAccessErrorKind.AttachmentTooLarge,
+                        attachmentSizeBytes: minimum,
+                        attachmentSizeKind: AttachmentSizeKind.About,
+                        limitBytes: maxBytes);
+                }
+
+                using var stream = await folder.GetStreamAsync(
+                    uniqueId, partSpecifier, 0, AttachmentSizeLimits.MaxEncodedBytes(encoding, maxBytes), token);
+                var bytes = await AttachmentDecoder.DecodeAsync(stream, encoding, maxBytes, token)
+                    ?? throw new MailAccessException(
+                        MailAccessErrorKind.AttachmentTooLarge,
+                        attachmentSizeBytes: maxBytes,
+                        attachmentSizeKind: AttachmentSizeKind.MoreThan,
+                        limitBytes: maxBytes);
+
+                return new MailAttachmentContent(part.FileName, part.ContentType.MimeType.ToLowerInvariant(), bytes);
+            },
+            settings.OperationTimeout,
+            cancellationToken,
+            folderName);
+
+    private static ContentEncoding ParseEncoding(string? value) => value?.Trim().ToLowerInvariant() switch
+    {
+        "base64" => ContentEncoding.Base64,
+        "quoted-printable" => ContentEncoding.QuotedPrintable,
+        "x-uuencode" or "uuencode" or "x-uue" => ContentEncoding.UUEncode,
+        "8bit" => ContentEncoding.EightBit,
+        "binary" => ContentEncoding.Binary,
+        _ => ContentEncoding.SevenBit,
+    };
+
     private static async Task<(string? Text, bool Truncated)> ReadBodyAsync(
         MailKit.IMailFolder folder,
         UniqueId uid,
@@ -194,12 +257,7 @@ internal sealed class MailKitImapSession(MailSettings settings, IMailProvider ma
 
     private static List<MailAttachmentInfo> ToAttachments(IMessageSummary summary)
     {
-        var attachments = summary.Attachments.ToList();
-        attachments.AddRange(summary.BodyParts.Where(part =>
-            !part.IsAttachment && part.FileName is not null && !attachments.Contains(part)));
-
-        return attachments
-            .Where(part => !ReferenceEquals(part, summary.TextBody) && !ReferenceEquals(part, summary.HtmlBody))
+        return AttachmentSelection.Select(summary)
             .Select(part => new MailAttachmentInfo(
                 AttachmentIds.Format(part.PartSpecifier),
                 part.FileName,

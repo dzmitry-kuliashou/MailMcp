@@ -17,6 +17,7 @@ public class ReadOnlyGuaranteeTests
         nameof(IImapSession.ListFoldersAsync),
         nameof(IImapSession.SearchMessagesAsync),
         nameof(IImapSession.FetchMessageAsync),
+        nameof(IImapSession.FetchAttachmentAsync),
         nameof(IImapSession.DisconnectAsync),
     ];
 

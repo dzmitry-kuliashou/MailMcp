@@ -44,6 +44,7 @@ public static class EmailServiceCollectionExtensions
         services.AddSingleton<IMailFolderService, MailFolderService>();
         services.AddSingleton<IMailSearchService, MailSearchService>();
         services.AddSingleton<IMailMessageService, MailMessageService>();
+        services.AddSingleton<IMailAttachmentService, MailAttachmentService>();
         return services;
     }
 }

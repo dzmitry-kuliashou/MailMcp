@@ -27,6 +27,35 @@ public class AttachmentIdsTests
     }
 
     [Theory]
+    [InlineData("attachment-1", "1")]
+    [InlineData("attachment-2.1", "2.1")]
+    [InlineData("attachment-1.2.3", "1.2.3")]
+    public void TryParse_ValidId_ReturnsPartSpecifier(string id, string expected)
+    {
+        Assert.True(AttachmentIds.TryParse(id, out var partSpecifier));
+        Assert.Equal(expected, partSpecifier);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    [InlineData("attachment-")]
+    [InlineData("attachment-1.")]
+    [InlineData("attachment-.1")]
+    [InlineData("attachment-1..2")]
+    [InlineData("attachment-a")]
+    [InlineData("attachment-1\n")]
+    [InlineData(" attachment-1")]
+    [InlineData("Attachment-1")]
+    [InlineData("1")]
+    public void TryParse_InvalidId_ReturnsFalse(string? id)
+    {
+        Assert.False(AttachmentIds.TryParse(id, out var partSpecifier));
+        Assert.Equal(string.Empty, partSpecifier);
+    }
+
+    [Theory]
     [InlineData("")]
     [InlineData(" ")]
     public void Format_BlankPartSpecifier_Throws(string partSpecifier)

@@ -9,6 +9,7 @@ internal static class ImapExceptionMapper
 {
     public static MailAccessException Map(Exception exception, string? folderName = null) => exception switch
     {
+        MailAccessException mailAccess => mailAccess,
         AuthenticationException or SaslException => new(MailAccessErrorKind.AuthenticationFailed),
         ServiceNotAuthenticatedException => new(MailAccessErrorKind.AuthenticationFailed),
         FolderNotFoundException or ImapCommandException { Response: ImapCommandResponse.No } when folderName is not null

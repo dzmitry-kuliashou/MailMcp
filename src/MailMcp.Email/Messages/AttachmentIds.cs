@@ -12,4 +12,39 @@ internal static class AttachmentIds
         ArgumentException.ThrowIfNullOrWhiteSpace(partSpecifier);
         return Prefix + partSpecifier;
     }
+
+    public static bool TryParse(string? attachmentId, out string partSpecifier)
+    {
+        partSpecifier = string.Empty;
+        if (attachmentId is null || !attachmentId.StartsWith(Prefix, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var specifier = attachmentId.AsSpan(Prefix.Length);
+        var expectDigit = true;
+        foreach (var c in specifier)
+        {
+            if (c is >= '0' and <= '9')
+            {
+                expectDigit = false;
+            }
+            else if (c == '.' && !expectDigit)
+            {
+                expectDigit = true;
+            }
+            else
+            {
+                return false;
+            }
+        }
+
+        if (expectDigit)
+        {
+            return false;
+        }
+
+        partSpecifier = specifier.ToString();
+        return true;
+    }
 }
