@@ -1,0 +1,12 @@
+**/bin
+**/obj
+.env*
+.git
+.vs
+.idea
+.vscode
+.ai
+.claude
+.mcp.json
+*.md
+src/MailMcp.Tests
