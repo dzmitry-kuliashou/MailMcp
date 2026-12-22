@@ -1,7 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <ItemGroup>
+    <!-- Not used directly: replaces the version OpenIddict pulls in, which has a known vulnerability (NU1903). -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
     <PackageReference Include="ModelContextProtocol.AspNetCore" />
+    <PackageReference Include="OpenIddict.AspNetCore" />
   </ItemGroup>
 
   <ItemGroup>

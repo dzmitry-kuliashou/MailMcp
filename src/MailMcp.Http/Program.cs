@@ -23,6 +23,7 @@ if (!HttpServerSettings.TryLoad(builder.Configuration, out var settings, out var
 }
 
 builder.Services.AddSingleton(settings);
+builder.Services.AddMailAuthorizationServer(settings);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton(new HttpClient());
 builder.Services.AddMailOptions();
@@ -36,12 +37,12 @@ if (string.IsNullOrEmpty(builder.Configuration["urls"]))
     builder.WebHost.UseUrls(publicUrl);
 }
 
-// The MCP scheme only answers challenges. With nothing to forward token checks to, nobody is let in.
+// The MCP scheme only answers challenges; tokens are checked by the scheme it forwards to.
 builder.Services
     .AddAuthentication(McpAuthenticationDefaults.AuthenticationScheme)
     .AddMcp(options =>
     {
-        options.ForwardAuthenticate = null;
+        options.ForwardAuthenticate = AuthorizationServer.TokenScheme;
         options.ResourceMetadata = new ProtectedResourceMetadata
         {
             Resource = $"{publicUrl}/mcp",
