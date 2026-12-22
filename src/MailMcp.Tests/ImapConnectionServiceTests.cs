@@ -59,6 +59,22 @@ public class ImapConnectionServiceTests
     }
 
     [Fact]
+    public async Task ResetAsync_MakesTheNextOperationOpenANewSession()
+    {
+        var factory = new FakeImapSessionFactory();
+        await using var service = CreateService(factory);
+        await service.RunAsync(OpenInbox, CancellationToken.None);
+        var previous = factory.Sessions.Single();
+
+        await service.ResetAsync();
+        await service.RunAsync(OpenInbox, CancellationToken.None);
+
+        Assert.Equal(2, factory.Sessions.Count);
+        Assert.Equal(1, previous.DisposeCalls);
+        Assert.Equal(1, factory.Sessions.Last().AuthenticateCalls);
+    }
+
+    [Fact]
     public async Task RunAsync_WithInvalidCredentials_ReturnsAuthenticationFailedWithoutSecrets()
     {
         var factory = new FakeImapSessionFactory();

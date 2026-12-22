@@ -16,6 +16,7 @@ public static class EmailServiceCollectionExtensions
     {
         services.AddSingleton(sp => new LoginSettings(sp.GetRequiredService<MailSettings>().OAuthListenAddress));
         services.AddSingleton<IBrowserLauncher, SystemBrowserLauncher>();
+        services.AddSingleton<LoginFlow>();
         services.AddSingleton<LoginCommand>();
         return services;
     }

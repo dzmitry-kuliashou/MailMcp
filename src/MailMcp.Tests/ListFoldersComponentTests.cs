@@ -58,6 +58,8 @@ public class ListFoldersComponentTests
 
     private sealed class FakeConnection(FakeImapSessionFactory factory) : IImapConnection
     {
+        public Task ResetAsync() => Task.CompletedTask;
+
         public async Task<T> RunAsync<T>(Func<IImapSession, CancellationToken, Task<T>> operation, CancellationToken cancellationToken)
         {
             await using var session = factory.CreateSession();

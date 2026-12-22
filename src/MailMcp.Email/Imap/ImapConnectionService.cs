@@ -38,6 +38,19 @@ internal sealed class ImapConnectionService(
         }
     }
 
+    public async Task ResetAsync()
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            await ResetSessionAsync();
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
     public async ValueTask DisposeAsync()
     {
         await _gate.WaitAsync();

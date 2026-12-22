@@ -2,13 +2,16 @@ using MailMcp.Email.Errors;
 
 namespace MailMcp.Email.OAuth;
 
-public sealed class LogoutService(OAuthTokenClient client, ITokenStore store)
+public sealed class LogoutService(OAuthTokenClient client, ITokenStore store, OAuthTokenService tokenService)
 {
     /// <summary>
     /// Always removes the stored credential. Returns <see langword="false"/> when its token could not be
     /// revoked and may therefore still be valid at the provider.
     /// </summary>
-    public async Task<bool> LogoutAsync(CancellationToken cancellationToken)
+    public Task<bool> LogoutAsync(CancellationToken cancellationToken) =>
+        tokenService.ChangeCredentialAsync(() => RevokeAndDeleteAsync(cancellationToken));
+
+    private async Task<bool> RevokeAndDeleteAsync(CancellationToken cancellationToken)
     {
         try
         {

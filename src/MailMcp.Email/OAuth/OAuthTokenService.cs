@@ -15,6 +15,25 @@ public sealed class OAuthTokenService(OAuthTokenClient client, ITokenStore store
     public Task<string> ForceRefreshAsync(CancellationToken cancellationToken) =>
         GetAsync(forceRefresh: true, cancellationToken);
 
+    /// <summary>
+    /// Runs an operation that replaces or removes the stored credential. No refresh overlaps it, so a rotated
+    /// token of the old credential cannot be saved over the result, and the cached access token is dropped.
+    /// </summary>
+    public async Task<T> ChangeCredentialAsync<T>(Func<Task<T>> change)
+    {
+        // Not cancellable: a logout must still remove the credential when its caller gives up.
+        await _gate.WaitAsync(CancellationToken.None);
+        try
+        {
+            return await change();
+        }
+        finally
+        {
+            _current = null;
+            _gate.Release();
+        }
+    }
+
     private async Task<string> GetAsync(bool forceRefresh, CancellationToken cancellationToken)
     {
         await _gate.WaitAsync(cancellationToken);

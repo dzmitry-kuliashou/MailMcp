@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using MailMcp.Email.Errors;
 using MailMcp.Email.OAuth;
 using MailMcp.Email.Providers;
 
@@ -69,6 +70,40 @@ public class LogoutServiceTests : IDisposable
         Assert.Empty(handler.RequestBodies);
     }
 
+    [Fact]
+    public async Task Logout_DropsTheCachedAccessToken()
+    {
+        var store = await CreateSignedInStoreAsync();
+        var handler = Handler(revokeStatus: HttpStatusCode.OK);
+        var client = CreateClient(handler);
+        var tokens = new OAuthTokenService(client, store, TimeProvider.System);
+        await tokens.GetAccessTokenAsync(CancellationToken.None);
+
+        await new LogoutService(client, store, tokens).LogoutAsync(CancellationToken.None);
+
+        var exception = await Assert.ThrowsAsync<MailAccessException>(() =>
+            tokens.GetAccessTokenAsync(CancellationToken.None));
+        Assert.Equal(MailAccessErrorKind.AuthorizationRequired, exception.Kind);
+    }
+
+    [Fact]
+    public async Task Logout_DuringARefreshThatRotatesTheToken_LeavesNoFile()
+    {
+        var store = new HeldSaveStore(await CreateSignedInStoreAsync());
+        var client = CreateClient(Handler(revokeStatus: HttpStatusCode.OK, rotatedRefreshToken: "refresh-2"));
+        var tokens = new OAuthTokenService(client, store, TimeProvider.System);
+        var refresh = tokens.GetAccessTokenAsync(CancellationToken.None);
+        await store.SaveStarted.Task;
+
+        var logout = new LogoutService(client, store, tokens).LogoutAsync(CancellationToken.None);
+        // Time for a logout that does not wait for the refresh to delete the file before the held save lands.
+        await Task.WhenAny(logout, Task.Delay(TimeSpan.FromMilliseconds(200)));
+        store.ReleaseSave.SetResult();
+        await Task.WhenAll(refresh, logout);
+
+        Assert.False(File.Exists(TokenFile));
+    }
+
     private async Task<FileTokenStore> CreateSignedInStoreAsync()
     {
         var store = new FileTokenStore(_directory, "seznam");
@@ -76,14 +111,43 @@ public class LogoutServiceTests : IDisposable
         return store;
     }
 
-    private static LogoutService CreateService(StubHttpMessageHandler handler, ITokenStore store) =>
-        new(new OAuthTokenClient(new HttpClient(handler), Descriptor, "client-id", "client-secret", TimeProvider.System), store);
+    private static OAuthTokenClient CreateClient(StubHttpMessageHandler handler) =>
+        new(new HttpClient(handler), Descriptor, "client-id", "client-secret", TimeProvider.System);
 
-    private static StubHttpMessageHandler Handler(HttpStatusCode revokeStatus) =>
-        new((request, _) => request.RequestUri == Descriptor.RevocationUri
+    private static LogoutService CreateService(StubHttpMessageHandler handler, ITokenStore store)
+    {
+        var client = CreateClient(handler);
+        return new LogoutService(client, store, new OAuthTokenService(client, store, TimeProvider.System));
+    }
+
+    private static StubHttpMessageHandler Handler(HttpStatusCode revokeStatus, string? rotatedRefreshToken = null)
+    {
+        var refresh = rotatedRefreshToken is null ? string.Empty : $",\"refresh_token\":\"{rotatedRefreshToken}\"";
+        return new((request, _) => request.RequestUri == Descriptor.RevocationUri
             ? new HttpResponseMessage(revokeStatus)
             : new HttpResponseMessage(HttpStatusCode.OK)
             {
-                Content = new StringContent("""{"access_token":"access-1","expires_in":3600}""", Encoding.UTF8, "application/json"),
+                Content = new StringContent(
+                    $"{{\"access_token\":\"access-1\"{refresh},\"expires_in\":3600}}", Encoding.UTF8, "application/json"),
             });
+    }
+
+    /// <summary>Holds a save open, so a test can act while a refresh is still running.</summary>
+    private sealed class HeldSaveStore(ITokenStore inner) : ITokenStore
+    {
+        public TaskCompletionSource SaveStarted { get; } = new();
+
+        public TaskCompletionSource ReleaseSave { get; } = new();
+
+        public Task<StoredCredentials?> LoadAsync(CancellationToken cancellationToken) => inner.LoadAsync(cancellationToken);
+
+        public async Task SaveAsync(StoredCredentials credentials, CancellationToken cancellationToken)
+        {
+            SaveStarted.SetResult();
+            await ReleaseSave.Task;
+            await inner.SaveAsync(credentials, cancellationToken);
+        }
+
+        public Task DeleteAsync(CancellationToken cancellationToken) => inner.DeleteAsync(cancellationToken);
+    }
 }
