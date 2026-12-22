@@ -14,6 +14,7 @@ public class OAuthTokenClientTests
     private static readonly OAuthDescriptor Descriptor = new(
         new Uri("https://login.example.test/auth"),
         new Uri("https://login.example.test/token"),
+        new Uri("https://login.example.test/revoke"),
         new Uri("http://127.0.0.1:47321/callback/"),
         ["identity", "email"],
         ",",
@@ -97,6 +98,43 @@ public class OAuthTokenClientTests
             client.ExchangeCodeAsync("the-code", "the-verifier", CancellationToken.None));
 
         Assert.Equal(MailAccessErrorKind.ConnectionFailed, exception.Kind);
+    }
+
+    [Fact]
+    public async Task Revoke_PostsTokenAsJson_WithBearerAuthorization()
+    {
+        HttpRequestMessage? sent = null;
+        var handler = new StubHttpMessageHandler((request, _) =>
+        {
+            sent = request;
+            return new HttpResponseMessage(HttpStatusCode.OK);
+        });
+        var client = CreateClient(handler);
+
+        await client.RevokeAsync("access-1", "refresh-1", "refresh_token", CancellationToken.None);
+
+        Assert.NotNull(sent);
+        Assert.Equal(HttpMethod.Post, sent.Method);
+        Assert.Equal(Descriptor.RevocationUri, sent.RequestUri);
+        Assert.Equal("bearer access-1", sent.Headers.Authorization?.ToString());
+        Assert.Equal("application/json", sent.Content?.Headers.ContentType?.MediaType);
+        Assert.Equal("""{"token_type_hint":"refresh_token","token":"refresh-1"}""", handler.RequestBodies.Single());
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.Unauthorized, MailAccessErrorKind.AuthorizationRequired)]
+    [InlineData(HttpStatusCode.InternalServerError, MailAccessErrorKind.ConnectionFailed)]
+    public async Task Revoke_WhenRefused_Throws_WithoutTokensInException(HttpStatusCode status, MailAccessErrorKind kind)
+    {
+        var handler = new StubHttpMessageHandler((_, _) => Json(status, "{}"));
+        var client = CreateClient(handler);
+
+        var exception = await Assert.ThrowsAsync<MailAccessException>(() =>
+            client.RevokeAsync("access-1", "refresh-1", "refresh_token", CancellationToken.None));
+
+        Assert.Equal(kind, exception.Kind);
+        Assert.DoesNotContain("access-1", exception.ToString());
+        Assert.DoesNotContain("refresh-1", exception.ToString());
     }
 
     private static OAuthTokenClient CreateClient(StubHttpMessageHandler handler) =>

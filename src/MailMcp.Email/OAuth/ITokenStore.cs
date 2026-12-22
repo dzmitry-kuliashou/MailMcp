@@ -7,4 +7,6 @@ public interface ITokenStore
     Task<StoredCredentials?> LoadAsync(CancellationToken cancellationToken);
 
     Task SaveAsync(StoredCredentials credentials, CancellationToken cancellationToken);
+
+    Task DeleteAsync(CancellationToken cancellationToken);
 }

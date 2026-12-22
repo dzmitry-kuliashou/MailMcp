@@ -1,5 +1,8 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Net.Mime;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using MailMcp.Email.Errors;
@@ -44,23 +47,38 @@ public sealed class OAuthTokenClient(
             fallbackRefreshToken: refreshToken,
             cancellationToken);
 
+    public async Task RevokeAsync(
+        string accessToken,
+        string token,
+        string tokenTypeHint,
+        CancellationToken cancellationToken)
+    {
+        var json = JsonSerializer.Serialize(new Dictionary<string, string>
+        {
+            ["token_type_hint"] = tokenTypeHint,
+            ["token"] = token,
+        });
+        using var request = new HttpRequestMessage(HttpMethod.Post, descriptor.RevocationUri)
+        {
+            Content = new StringContent(json, Encoding.UTF8, MediaTypeNames.Application.Json),
+        };
+        request.Headers.Authorization = new AuthenticationHeaderValue("bearer", accessToken);
+
+        using var response = await SendAsync(request, cancellationToken);
+        EnsureSuccess(response);
+    }
+
     private async Task<OAuthTokens> PostAsync(
         Dictionary<string, string> form,
         string? fallbackRefreshToken,
         CancellationToken cancellationToken)
     {
-        using var content = new FormUrlEncodedContent(form);
-        using var response = await SendAsync(content, cancellationToken);
-
-        if (response.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.Unauthorized)
+        using var request = new HttpRequestMessage(HttpMethod.Post, descriptor.TokenUri)
         {
-            throw new MailAccessException(MailAccessErrorKind.AuthorizationRequired);
-        }
-
-        if (!response.IsSuccessStatusCode)
-        {
-            throw new MailAccessException(MailAccessErrorKind.ConnectionFailed);
-        }
+            Content = new FormUrlEncodedContent(form),
+        };
+        using var response = await SendAsync(request, cancellationToken);
+        EnsureSuccess(response);
 
         TokenResponse? body;
         try
@@ -82,13 +100,26 @@ public sealed class OAuthTokenClient(
         return new OAuthTokens(body.AccessToken, refreshToken, timeProvider.GetUtcNow().AddSeconds(expiresIn));
     }
 
-    private async Task<HttpResponseMessage> SendAsync(HttpContent content, CancellationToken cancellationToken)
+    private async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         try
         {
-            return await httpClient.PostAsync(descriptor.TokenUri, content, cancellationToken);
+            return await httpClient.SendAsync(request, cancellationToken);
         }
         catch (HttpRequestException)
+        {
+            throw new MailAccessException(MailAccessErrorKind.ConnectionFailed);
+        }
+    }
+
+    private static void EnsureSuccess(HttpResponseMessage response)
+    {
+        if (response.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.Unauthorized)
+        {
+            throw new MailAccessException(MailAccessErrorKind.AuthorizationRequired);
+        }
+
+        if (!response.IsSuccessStatusCode)
         {
             throw new MailAccessException(MailAccessErrorKind.ConnectionFailed);
         }

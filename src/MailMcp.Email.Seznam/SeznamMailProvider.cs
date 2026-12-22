@@ -19,6 +19,7 @@ internal sealed class SeznamMailProvider(HttpClient httpClient, SeznamOptions op
     public OAuthDescriptor OAuth { get; } = new(
         new Uri("https://login.seznam.cz/api/v1/oauth/auth"),
         new Uri("https://login.seznam.cz/api/v1/oauth/token"),
+        new Uri("https://login.seznam.cz/api/v1/oauth/revoke"),
         new Uri("http://127.0.0.1:47321/callback/"),
         ["identity", "email"],
         ",",

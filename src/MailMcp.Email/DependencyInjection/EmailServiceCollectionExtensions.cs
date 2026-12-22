@@ -38,6 +38,7 @@ public static class EmailServiceCollectionExtensions
                 sp.GetRequiredService<TimeProvider>());
         });
         services.AddSingleton<OAuthTokenService>();
+        services.AddSingleton<LogoutService>();
         services.AddSingleton<IImapAuthenticator, OAuthImapAuthenticator>();
         services.AddSingleton<IImapSessionFactory, MailKitImapSessionFactory>();
         services.AddSingleton<IImapConnection, ImapConnectionService>();

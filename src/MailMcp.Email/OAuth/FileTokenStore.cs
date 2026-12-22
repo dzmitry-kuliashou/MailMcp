@@ -54,6 +54,19 @@ public sealed class FileTokenStore(string directory, string providerName) : ITok
         return credentials;
     }
 
+    public Task DeleteAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        // File.Delete ignores a missing file but throws when the directory is missing.
+        if (File.Exists(FilePath))
+        {
+            File.Delete(FilePath);
+        }
+
+        return Task.CompletedTask;
+    }
+
     public async Task SaveAsync(StoredCredentials credentials, CancellationToken cancellationToken)
     {
         Directory.CreateDirectory(directory);

@@ -16,6 +16,7 @@ public sealed record ImapEndpoint(string Host, int Port);
 public sealed record OAuthDescriptor(
     Uri AuthorizeUri,
     Uri TokenUri,
+    Uri RevocationUri,
     Uri RedirectUri,
     IReadOnlyList<string> Scopes,
     string ScopeSeparator,

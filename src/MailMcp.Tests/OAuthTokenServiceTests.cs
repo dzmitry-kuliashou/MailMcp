@@ -11,6 +11,7 @@ public class OAuthTokenServiceTests
     private static readonly OAuthDescriptor Descriptor = new(
         new Uri("https://login.example.test/auth"),
         new Uri("https://login.example.test/token"),
+        new Uri("https://login.example.test/revoke"),
         new Uri("http://127.0.0.1:47321/callback/"),
         ["identity", "email"],
         ",",
@@ -177,6 +178,12 @@ public class OAuthTokenServiceTests
         {
             Current = credentials;
             Saved.Add(credentials);
+            return Task.CompletedTask;
+        }
+
+        public Task DeleteAsync(CancellationToken cancellationToken)
+        {
+            Current = null;
             return Task.CompletedTask;
         }
     }
