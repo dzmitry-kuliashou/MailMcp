@@ -70,4 +70,23 @@ public static class EmailServiceCollectionExtensions
         services.AddSingleton<IMailAttachmentService, MailAttachmentService>();
         return services;
     }
+
+    /// <summary>
+    /// Mail access for a host where every request brings its own token. Everything that holds a session is scoped,
+    /// so no request can reach another one's mailbox. The scope has to be disposed asynchronously.
+    /// </summary>
+    public static IServiceCollection AddMailImapPerRequest(
+        this IServiceCollection services,
+        Func<IServiceProvider, MailRequestIdentity> identity)
+    {
+        services.AddScoped(identity);
+        services.AddScoped<IImapAuthenticator, RequestImapAuthenticator>();
+        services.AddScoped<IImapSessionFactory, MailKitImapSessionFactory>();
+        services.AddScoped<IImapConnection, ImapConnectionService>();
+        services.AddScoped<IMailFolderService, MailFolderService>();
+        services.AddScoped<IMailSearchService, MailSearchService>();
+        services.AddScoped<IMailMessageService, MailMessageService>();
+        services.AddScoped<IMailAttachmentService, MailAttachmentService>();
+        return services;
+    }
 }

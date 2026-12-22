@@ -10,7 +10,11 @@ public class HostProcessTests
     [Fact]
     public async Task Host_WritesOnlyProtocolToStdout_AndExitsWithZeroWhenStdinCloses()
     {
-        var hostDll = Path.Combine(AppContext.BaseDirectory, "MailMcp.dll");
+        // The host's own build output: the copy next to the tests lacks libraries that the web project's framework provides.
+        var testOutput = new DirectoryInfo(AppContext.BaseDirectory);
+        var configuration = testOutput.Parent!;
+        var sources = configuration.Parent!.Parent!.Parent!;
+        var hostDll = Path.Combine(sources.FullName, "MailMcp", "bin", configuration.Name, testOutput.Name, "MailMcp.dll");
         Assert.True(File.Exists(hostDll), $"Host assembly not found at '{hostDll}'.");
 
         using var process = Process.Start(new ProcessStartInfo("dotnet")
