@@ -48,9 +48,10 @@ if (selection.Name == "seznam")
     builder.Services.AddSeznamProvider(builder.Configuration);
 }
 
+builder.Services.AddMailLogin();
+
 if (args is ["login", ..])
 {
-    builder.Services.AddMailLogin();
     using var loginHost = builder.Build();
     try
     {

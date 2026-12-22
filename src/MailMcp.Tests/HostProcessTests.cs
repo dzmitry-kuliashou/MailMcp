@@ -65,6 +65,10 @@ public class HostProcessTests
             var logout = Assert.Single(tools, tool => (string?)tool!["name"] == "logout")!;
             Assert.False((bool?)logout["annotations"]!["readOnlyHint"]);
             Assert.True((bool?)logout["annotations"]!["destructiveHint"]);
+            var login = Assert.Single(tools, tool => (string?)tool!["name"] == "login")!;
+            Assert.False((bool?)login["annotations"]!["readOnlyHint"]);
+            Assert.False((bool?)login["annotations"]!["destructiveHint"]);
+            Assert.Equal(6, tools.Count);
 
             Assert.False(string.IsNullOrWhiteSpace(stderr), "Host wrote no logs to stderr.");
             Assert.Equal(0, process.ExitCode);

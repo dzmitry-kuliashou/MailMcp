@@ -71,7 +71,7 @@ public sealed class MailAccessException : Exception
         MailAccessErrorKind.Timeout => "The IMAP operation timed out.",
         MailAccessErrorKind.FolderNotFound => $"Folder '{RequireFolderName(folderName)}' was not found.",
         MailAccessErrorKind.ImapError => "The IMAP server returned an error.",
-        MailAccessErrorKind.AuthorizationRequired => "Not signed in to the mail provider. Run `MailMcp login`.",
+        MailAccessErrorKind.AuthorizationRequired => "Not signed in to the mail provider. Use the `login` tool.",
         MailAccessErrorKind.MessageNotFound =>
             $"Message '{RequireMessageId(messageId)}' was not found in folder '{RequireFolderName(folderName)}'.",
         MailAccessErrorKind.AttachmentNotFound =>
