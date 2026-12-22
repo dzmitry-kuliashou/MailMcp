@@ -1,4 +1,6 @@
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using MailMcp.Email.Abstractions;
 using MailMcp.Email.Configuration;
 using MailMcp.Email.Folders;
@@ -12,6 +14,25 @@ namespace MailMcp.Email.DependencyInjection;
 
 public static class EmailServiceCollectionExtensions
 {
+    public static IServiceCollection AddMailOptions(this IServiceCollection services)
+    {
+        services
+            .AddOptions<MailOptions>()
+            .Configure<IConfiguration>((options, configuration) =>
+            {
+                options.MaxBodyBytes = configuration["MAILMCP_MAX_BODY_BYTES"];
+                options.MaxAttachmentBytes = configuration["MAILMCP_MAX_ATTACHMENT_BYTES"];
+                options.MaxPageSize = configuration["MAILMCP_MAX_PAGE_SIZE"];
+                options.ImapConnectTimeoutSeconds = configuration["MAILMCP_IMAP_CONNECT_TIMEOUT_SECONDS"];
+                options.ImapOperationTimeoutSeconds = configuration["MAILMCP_IMAP_OPERATION_TIMEOUT_SECONDS"];
+                options.OAuthListenAddress = configuration["MAILMCP_OAUTH_LISTEN_ADDRESS"];
+            })
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<MailOptions>, MailOptionsValidator>();
+        services.AddSingleton(sp => MailOptionsValidator.Resolve(sp.GetRequiredService<IOptions<MailOptions>>().Value));
+        return services;
+    }
+
     public static IServiceCollection AddMailLogin(this IServiceCollection services)
     {
         services.AddSingleton(sp => new LoginSettings(sp.GetRequiredService<MailSettings>().OAuthListenAddress));

@@ -20,13 +20,15 @@ public class MailKitBoundaryTests
         Assert.Equal(new[] { "MailMcp.Email.csproj" }, referencing);
     }
 
-    [Fact]
-    public void HostPublicTypesExposeNoMailKitTypes()
+    [Theory]
+    [InlineData("MailMcp")]
+    [InlineData("MailMcp.Tools")]
+    public void PublicTypesExposeNoMailKitTypes(string assemblyName)
     {
-        var host = Assembly.Load("MailMcp");
+        var assembly = Assembly.Load(assemblyName);
 
-        Assert.Equal("MailMcp", host.GetName().Name);
-        var leaking = host.GetExportedTypes()
+        Assert.Equal(assemblyName, assembly.GetName().Name);
+        var leaking = assembly.GetExportedTypes()
             .Where(ExposesMailKit)
             .Select(type => type.FullName)
             .ToArray();

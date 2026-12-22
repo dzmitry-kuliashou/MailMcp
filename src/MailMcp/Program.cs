@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -8,6 +7,7 @@ using MailMcp.Email.DependencyInjection;
 using MailMcp.Email.OAuth;
 using MailMcp.Email.Seznam;
 using MailMcp;
+using MailMcp.Tools;
 
 var builder = Host.CreateApplicationBuilder(args);
 
@@ -28,20 +28,7 @@ if (selection.Error is not null)
     return 1;
 }
 
-builder.Services
-    .AddOptions<MailOptions>()
-    .Configure<IConfiguration>((options, configuration) =>
-    {
-        options.MaxBodyBytes = configuration["MAILMCP_MAX_BODY_BYTES"];
-        options.MaxAttachmentBytes = configuration["MAILMCP_MAX_ATTACHMENT_BYTES"];
-        options.MaxPageSize = configuration["MAILMCP_MAX_PAGE_SIZE"];
-        options.ImapConnectTimeoutSeconds = configuration["MAILMCP_IMAP_CONNECT_TIMEOUT_SECONDS"];
-        options.ImapOperationTimeoutSeconds = configuration["MAILMCP_IMAP_OPERATION_TIMEOUT_SECONDS"];
-        options.OAuthListenAddress = configuration["MAILMCP_OAUTH_LISTEN_ADDRESS"];
-    })
-    .ValidateOnStart();
-builder.Services.AddSingleton<IValidateOptions<MailOptions>, MailOptionsValidator>();
-builder.Services.AddSingleton(sp => MailOptionsValidator.Resolve(sp.GetRequiredService<IOptions<MailOptions>>().Value));
+builder.Services.AddMailOptions();
 builder.Services.AddMailImap();
 if (selection.Name == "seznam")
 {
@@ -74,7 +61,8 @@ if (args is ["login", ..])
 builder.Services
     .AddMcpServer()
     .WithStdioServerTransport()
-    .WithToolsFromAssembly();
+    .WithToolsFromAssembly()
+    .WithToolsFromAssembly(typeof(ListFoldersTool).Assembly);
 
 var host = builder.Build();
 
