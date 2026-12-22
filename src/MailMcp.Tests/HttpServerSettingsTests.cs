@@ -26,8 +26,6 @@ public class HttpServerSettingsTests
         Assert.Null(settings);
         Assert.Equal(
             [
-                "SEZNAM_OAUTH_CLIENT_ID is not set.",
-                "SEZNAM_OAUTH_CLIENT_SECRET is not set.",
                 "MAILMCP_TOKEN_ENCRYPTION_KEY is not set.",
                 "MAILMCP_TOKEN_SIGNING_KEY is not set.",
             ],
@@ -61,8 +59,6 @@ public class HttpServerSettingsTests
         using var signingKey = RSA.Create(2048);
         return new()
         {
-            ["SEZNAM_OAUTH_CLIENT_ID"] = "client-id",
-            ["SEZNAM_OAUTH_CLIENT_SECRET"] = "client-secret",
             ["MAILMCP_TOKEN_ENCRYPTION_KEY"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)),
             ["MAILMCP_TOKEN_SIGNING_KEY"] = signingKey.ExportPkcs8PrivateKeyPem(),
         };

@@ -4,6 +4,9 @@ public interface IMailProvider
 {
     string Name { get; }
 
+    /// <summary>The name shown to users.</summary>
+    string DisplayName { get; }
+
     ImapEndpoint ImapEndpoint { get; }
 
     OAuthDescriptor OAuth { get; }

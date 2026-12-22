@@ -38,10 +38,6 @@ public sealed class HttpServerSettings
         var clientId = Read(configuration, "MAILMCP_CLIENT_ID") ?? "mail-mcp";
         var redirectUris = ReadRedirectUris(configuration, failures);
 
-        // The Seznam provider reads these itself; checking here reports every missing secret at once.
-        Require(configuration, "SEZNAM_OAUTH_CLIENT_ID", failures);
-        Require(configuration, "SEZNAM_OAUTH_CLIENT_SECRET", failures);
-
         var encryptionKey = Require(configuration, "MAILMCP_TOKEN_ENCRYPTION_KEY", failures) is { } current
             ? ReadEncryptionKey("MAILMCP_TOKEN_ENCRYPTION_KEY", current, failures)
             : null;

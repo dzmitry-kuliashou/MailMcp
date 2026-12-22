@@ -6,7 +6,7 @@ using MailMcp.Email.Configuration;
 using MailMcp.Email.DependencyInjection;
 using MailMcp.Email.OAuth;
 using MailMcp.Email.Seznam;
-using MailMcp;
+using MailMcp.Email.Providers;
 using MailMcp.Tools;
 
 var builder = Host.CreateApplicationBuilder(args);

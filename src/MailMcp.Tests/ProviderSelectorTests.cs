@@ -1,4 +1,4 @@
-using MailMcp;
+using MailMcp.Email.Providers;
 
 namespace MailMcp.Tests;
 

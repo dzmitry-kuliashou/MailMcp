@@ -99,7 +99,7 @@ public sealed class LoginFlow(
         return LoginResult.Success;
     }
 
-    private static Uri BuildAuthorizeUrl(OAuthDescriptor descriptor, string state, string challenge)
+    public static Uri BuildAuthorizeUrl(OAuthDescriptor descriptor, string state, string challenge)
     {
         var parameters = new (string Name, string Value)[]
         {

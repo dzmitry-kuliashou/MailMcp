@@ -6,6 +6,8 @@ internal sealed class FakeMailProvider : IMailProvider
 {
     public string Name => "fake";
 
+    public string DisplayName => "Fake";
+
     public ImapEndpoint ImapEndpoint { get; } = new("imap.seznam.cz", 993);
 
     public OAuthDescriptor OAuth { get; } = new(

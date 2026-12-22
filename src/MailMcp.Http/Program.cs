@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Options;
 using MailMcp.Email.DependencyInjection;
+using MailMcp.Email.Providers;
 using MailMcp.Email.Seznam;
 using MailMcp.Http;
 using MailMcp.Tools;
@@ -11,10 +12,18 @@ var builder = WebApplication.CreateBuilder(args);
 // Added last, so a mounted secret wins over an environment variable.
 builder.Configuration.AddKeyPerFile("/run/secrets", optional: true);
 
-if (!HttpServerSettings.TryLoad(builder.Configuration, out var settings, out var errors))
+var selection = ProviderSelector.Select(
+    builder.Configuration["provider"],
+    builder.Configuration["MAILMCP_PROVIDER"],
+    new Dictionary<string, bool>
+    {
+        ["seznam"] = !string.IsNullOrWhiteSpace(builder.Configuration["SEZNAM_OAUTH_CLIENT_ID"]),
+    });
+
+if (!HttpServerSettings.TryLoad(builder.Configuration, out var settings, out var errors) || selection.Error is not null)
 {
     Console.Error.WriteLine("Configuration error:");
-    foreach (var error in errors)
+    foreach (var error in selection.Error is null ? errors : [selection.Error, .. errors])
     {
         Console.Error.WriteLine(error);
     }
@@ -27,8 +36,15 @@ builder.Services.AddMailAuthorizationServer(settings);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton(new HttpClient());
 builder.Services.AddMailOptions();
-builder.Services.AddSeznamProvider(builder.Configuration);
+if (selection.Name == "seznam")
+{
+    builder.Services.AddSeznamProvider(builder.Configuration);
+}
+
 builder.Services.AddMailImapPerRequest(TokenClaims.ReadIdentity);
+builder.Services.AddProviderSignIn(settings);
+// Request logs include the query string, which on the sign-in callback carries the provider's code.
+builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
 var publicUrl = settings.PublicUrl;
 
 // An explicit address, from --urls or ASPNETCORE_URLS, wins: in a container the server listens on another interface.
@@ -61,6 +77,7 @@ var app = builder.Build();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.MapProviderSignIn(selection.Name!);
 app.MapMcp("/mcp").RequireAuthorization();
 
 try

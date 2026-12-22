@@ -1,5 +1,6 @@
 using MailMcp.Email.Abstractions;
 using MailMcp.Email.Errors;
+using MailMcp.Email.Providers;
 
 namespace MailMcp.Http;
 
@@ -8,13 +9,23 @@ public static class TokenClaims
 {
     public const string Username = "sub";
 
-    public const string SeznamAccessToken = "seznam_at";
+    public const string Provider = "mail_provider";
+
+    public const string AccessToken = "mail_at";
+
+    // Only the code and the refresh token carry these two; the access token never does.
+    public const string RefreshToken = "mail_rt";
+
+    public const string ExpiresAt = "mail_exp";
 
     public static MailRequestIdentity ReadIdentity(IServiceProvider services)
     {
         var user = services.GetRequiredService<IHttpContextAccessor>().HttpContext?.User;
-        return user?.FindFirst(Username)?.Value is { } username && user.FindFirst(SeznamAccessToken)?.Value is { } token
-            ? new MailRequestIdentity(username, token)
-            : throw new MailAccessException(MailAccessErrorKind.AuthenticationFailed);
+        // Servers for different providers may share keys, and a token must not reach the other one's mail server.
+        return user?.FindFirst(Provider)?.Value == services.GetRequiredService<IMailProvider>().Name
+            && user.FindFirst(Username)?.Value is { } username
+            && user.FindFirst(AccessToken)?.Value is { } token
+                ? new MailRequestIdentity(username, token)
+                : throw new MailAccessException(MailAccessErrorKind.AuthenticationFailed);
     }
 }

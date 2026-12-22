@@ -1,4 +1,4 @@
-namespace MailMcp;
+namespace MailMcp.Email.Providers;
 
 public static class ProviderSelector
 {

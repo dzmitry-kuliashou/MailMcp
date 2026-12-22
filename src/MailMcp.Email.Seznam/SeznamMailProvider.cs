@@ -14,6 +14,8 @@ internal sealed class SeznamMailProvider(HttpClient httpClient, SeznamOptions op
 
     public string Name => "seznam";
 
+    public string DisplayName => "Seznam";
+
     public ImapEndpoint ImapEndpoint { get; } = new("imap.seznam.cz", 993);
 
     public OAuthDescriptor OAuth { get; } = new(
