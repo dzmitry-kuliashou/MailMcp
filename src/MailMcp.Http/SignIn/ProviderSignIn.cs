@@ -8,8 +8,9 @@ using OpenIddict.Server.AspNetCore;
 using MailMcp.Email.Errors;
 using MailMcp.Email.OAuth;
 using MailMcp.Email.Providers;
+using MailMcp.Http.Tokens;
 
-namespace MailMcp.Http;
+namespace MailMcp.Http.SignIn;
 
 /// <summary>
 /// The sign-in behind the authorization endpoint: consent, then the mail provider, then back to the same authorization
@@ -42,6 +43,7 @@ public static class ProviderSignIn
     {
         endpoints.MapMethods("/authorize", [HttpMethods.Get, HttpMethods.Post], AuthorizeAsync);
         endpoints.MapGet(CallbackPath(providerName), CallbackAsync);
+        endpoints.MapPost("/token", TokenEndpoint.HandleAsync);
     }
 
     private static string CallbackPath(string providerName) => $"/oauth/{providerName}/callback/";
@@ -130,7 +132,9 @@ public static class ProviderSignIn
             var username = await provider.GetUsernameAsync(tokens.AccessToken, context.RequestAborted);
             completed = new CompletedSignIn(username, tokens);
         }
-        catch (MailAccessException)
+        // An OperationCanceledException the caller did not ask for is an HTTP timeout.
+        catch (Exception exception) when (exception is MailAccessException
+            || (exception is OperationCanceledException && !context.RequestAborted.IsCancellationRequested))
         {
             // The exception text names tools of the desktop host, so it is not shown.
             return Failed($"Sign-in with {provider.DisplayName} failed. Start it again from your application.");
@@ -149,18 +153,12 @@ public static class ProviderSignIn
         var identity = new ClaimsIdentity(provider.Name);
         identity.SetClaim(TokenClaims.Username, completed.Username);
         identity.SetClaim(TokenClaims.Provider, provider.Name);
-        identity.SetClaim(TokenClaims.AccessToken, completed.Tokens.AccessToken);
-        identity.SetClaim(TokenClaims.RefreshToken, completed.Tokens.RefreshToken);
-        identity.SetClaim(TokenClaims.ExpiresAt, completed.Tokens.ExpiresAt.ToUnixTimeSeconds());
 
         var principal = new ClaimsPrincipal(identity);
+        TokenClaims.SetProviderTokens(principal, completed.Tokens);
         principal.SetScopes(OpenIddictConstants.Scopes.OfflineAccess);
         var resources = request.GetResources();
         principal.SetResources(resources.Length > 0 ? resources : [$"{settings.PublicUrl}/mcp"]);
-        // The subject always reaches the access token; of the rest only the provider name and access token do.
-        principal.SetDestinations(claim => claim.Type is TokenClaims.Provider or TokenClaims.AccessToken
-            ? [OpenIddictConstants.Destinations.AccessToken]
-            : []);
 
         return Results.SignIn(principal, null, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
     }

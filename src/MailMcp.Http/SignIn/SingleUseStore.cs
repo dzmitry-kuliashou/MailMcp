@@ -1,4 +1,4 @@
-namespace MailMcp.Http;
+namespace MailMcp.Http.SignIn;
 
 /// <summary>
 /// Short-lived values of a sign-in in progress, kept in memory only. A value is handed out once, and only to the

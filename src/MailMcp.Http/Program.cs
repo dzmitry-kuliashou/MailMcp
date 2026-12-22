@@ -3,6 +3,8 @@ using MailMcp.Email.DependencyInjection;
 using MailMcp.Email.Providers;
 using MailMcp.Email.Seznam;
 using MailMcp.Http;
+using MailMcp.Http.SignIn;
+using MailMcp.Http.Tokens;
 using MailMcp.Tools;
 using ModelContextProtocol.AspNetCore.Authentication;
 using ModelContextProtocol.Authentication;

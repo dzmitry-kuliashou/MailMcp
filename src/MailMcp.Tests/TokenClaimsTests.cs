@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using MailMcp.Email.Errors;
 using MailMcp.Email.Providers;
 using MailMcp.Http;
+using MailMcp.Http.Tokens;
 
 namespace MailMcp.Tests;
 

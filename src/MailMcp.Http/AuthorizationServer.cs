@@ -1,5 +1,6 @@
 using Microsoft.IdentityModel.Tokens;
 using OpenIddict.Validation.AspNetCore;
+using MailMcp.Http.Tokens;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 using static OpenIddict.Server.OpenIddictServerEvents;
 
@@ -84,6 +85,9 @@ public static class AuthorizationServer
 
                     return default;
                 }));
+
+                options.AddEventHandler<HandleRevocationRequestContext>(handler =>
+                    handler.UseSingletonHandler<TokenRevocation>());
 
                 // The client is public, which OpenIddict does not advertise by itself.
                 options.AddEventHandler<HandleConfigurationRequestContext>(handler => handler.UseInlineHandler(context =>

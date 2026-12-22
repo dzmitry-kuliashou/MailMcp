@@ -1,4 +1,4 @@
-using MailMcp.Http;
+using MailMcp.Http.SignIn;
 
 namespace MailMcp.Tests;
 

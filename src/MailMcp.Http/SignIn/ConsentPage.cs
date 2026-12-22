@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text;
 
-namespace MailMcp.Http;
+namespace MailMcp.Http.SignIn;
 
 public static class ConsentPage
 {
