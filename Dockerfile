@@ -2,24 +2,23 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0.404 AS build
 WORKDIR /source
 
 COPY global.json Directory.Build.props Directory.Packages.props ./
-COPY src/MailMcp/MailMcp.csproj src/MailMcp/
+COPY src/MailMcp.Http/MailMcp.Http.csproj src/MailMcp.Http/
 COPY src/MailMcp.Email/MailMcp.Email.csproj src/MailMcp.Email/
 COPY src/MailMcp.Email.Seznam/MailMcp.Email.Seznam.csproj src/MailMcp.Email.Seznam/
 COPY src/MailMcp.Tools/MailMcp.Tools.csproj src/MailMcp.Tools/
-RUN dotnet restore src/MailMcp/MailMcp.csproj
+RUN dotnet restore src/MailMcp.Http/MailMcp.Http.csproj
 
-COPY src/MailMcp src/MailMcp
+COPY src/MailMcp.Http src/MailMcp.Http
 COPY src/MailMcp.Email src/MailMcp.Email
 COPY src/MailMcp.Email.Seznam src/MailMcp.Email.Seznam
 COPY src/MailMcp.Tools src/MailMcp.Tools
-RUN dotnet publish src/MailMcp -c Release -o /app --no-restore /p:UseAppHost=false
-RUN mkdir /data
+RUN dotnet publish src/MailMcp.Http -c Release -o /app --no-restore /p:UseAppHost=false
 
-FROM mcr.microsoft.com/dotnet/runtime:10.0-noble-chiseled
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled
 COPY --from=build /app /app
-COPY --from=build --chown=1654:1654 /data /data
-ENV XDG_DATA_HOME=/data \
-    MAILMCP_OAUTH_LISTEN_ADDRESS=0.0.0.0
+# All interfaces inside the container; what the host exposes is decided by the published port.
+ENV ASPNETCORE_URLS=http://0.0.0.0:5080
+EXPOSE 5080
 USER 1654
 WORKDIR /app
-ENTRYPOINT ["dotnet", "MailMcp.dll"]
+ENTRYPOINT ["dotnet", "MailMcp.Http.dll"]

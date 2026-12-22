@@ -1,0 +1,26 @@
+# The HTTP server. The secrets are taken from the environment of whoever runs `docker compose up`
+# and reach the container as files under /run/secrets, not as container environment variables.
+services:
+  mail-mcp-http:
+    build: .
+    image: mail-mcp-http
+    environment:
+      MAILMCP_PROVIDER: ${MAILMCP_PROVIDER:-seznam}
+    # Loopback only: the server speaks plain HTTP.
+    ports:
+      - "127.0.0.1:5080:5080"
+    secrets:
+      - SEZNAM_OAUTH_CLIENT_ID
+      - SEZNAM_OAUTH_CLIENT_SECRET
+      - MAILMCP_TOKEN_ENCRYPTION_KEY
+      - MAILMCP_TOKEN_SIGNING_KEY
+
+secrets:
+  SEZNAM_OAUTH_CLIENT_ID:
+    environment: SEZNAM_OAUTH_CLIENT_ID
+  SEZNAM_OAUTH_CLIENT_SECRET:
+    environment: SEZNAM_OAUTH_CLIENT_SECRET
+  MAILMCP_TOKEN_ENCRYPTION_KEY:
+    environment: MAILMCP_TOKEN_ENCRYPTION_KEY
+  MAILMCP_TOKEN_SIGNING_KEY:
+    environment: MAILMCP_TOKEN_SIGNING_KEY
