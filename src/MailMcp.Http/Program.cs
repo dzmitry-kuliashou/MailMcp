@@ -34,6 +34,7 @@ if (!HttpServerSettings.TryLoad(builder.Configuration, out var settings, out var
 }
 
 builder.Services.AddSingleton(settings);
+builder.Services.AddHostRestriction(settings);
 builder.Services.AddMailAuthorizationServer(settings);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton(new HttpClient());
@@ -77,6 +78,7 @@ builder.Services
 
 var app = builder.Build();
 
+app.UseOriginValidation(settings);
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapProviderSignIn(selection.Name!);
