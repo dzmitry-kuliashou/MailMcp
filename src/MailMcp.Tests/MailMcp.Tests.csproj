@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Using Include="MailMcp.Tests.Unit.Fakes" />
   </ItemGroup>
 
 </Project>
