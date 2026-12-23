@@ -29,8 +29,7 @@ public sealed class TokenRevocation(IMailProvider provider, OAuthTokenClient tok
             }
             else
             {
-                var accessToken = principal.GetClaim(TokenClaims.AccessToken)!;
-                await tokenClient.RevokeAsync(accessToken, accessToken, "access_token", context.CancellationToken);
+                await RevokeAccessTokenAsync(principal.GetClaim(TokenClaims.AccessToken)!, context.CancellationToken);
             }
         }
         // An OperationCanceledException the caller did not ask for is an HTTP timeout.
@@ -40,6 +39,18 @@ public sealed class TokenRevocation(IMailProvider provider, OAuthTokenClient tok
             context.Reject(
                 OpenIddictConstants.Errors.TemporarilyUnavailable,
                 "The access could not be revoked and may still be valid.");
+        }
+    }
+
+    private async Task RevokeAccessTokenAsync(string accessToken, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await tokenClient.RevokeAsync(accessToken, accessToken, "access_token", cancellationToken);
+        }
+        catch (MailAccessException exception) when (exception.Kind == MailAccessErrorKind.AuthorizationRequired)
+        {
+            // The token no longer works. Clients revoke the refresh token first, which already ends the access token.
         }
     }
 

@@ -180,6 +180,36 @@ public class TokenTests
         Assert.Equal(HttpStatusCode.OK, status);
     }
 
+    // What the provider answers for an access token once its refresh token is revoked.
+    [Theory]
+    [InlineData(HttpStatusCode.BadRequest)]
+    [InlineData(HttpStatusCode.Unauthorized)]
+    public async Task RevokingAnAccessTokenThatNoLongerWorksSucceeds(HttpStatusCode provider)
+    {
+        await using var server = await SignInServer.StartAsync();
+        var tokens = await server.SignInAsync();
+        server.Provider.Respond = _ => Answer(provider);
+
+        var (status, _) = await server.RevokeAsync(Text(tokens, "access_token"));
+
+        Assert.Equal(HttpStatusCode.OK, status);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.InternalServerError)]
+    [InlineData(null)]
+    public async Task AFailedAccessTokenRevocationIsReported(HttpStatusCode? provider)
+    {
+        await using var server = await SignInServer.StartAsync();
+        var tokens = await server.SignInAsync();
+        server.Provider.Respond = _ => Answer(provider);
+
+        var (status, body) = await server.RevokeAsync(Text(tokens, "access_token"));
+
+        Assert.NotEqual(HttpStatusCode.OK, status);
+        Assert.Equal("temporarily_unavailable", Text(body, "error"));
+    }
+
     [Fact]
     public async Task NoTokenIsLogged()
     {

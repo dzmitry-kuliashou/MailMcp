@@ -1,9 +1,12 @@
 {
   "mcpServers": {
     "mail-seznam": {
-      "type": "stdio",
-      "command": "docker",
-      "args": ["run", "-i", "--rm", "--env-file", ".env", "-v", "mail-mcp-data:/data", "mail-mcp", "--provider", "seznam"]
+      "type": "http",
+      "url": "http://127.0.0.1:5080/mcp",
+      "oauth": {
+        "clientId": "mail-mcp",
+        "callbackPort": 8765
+      }
     }
   }
 }
