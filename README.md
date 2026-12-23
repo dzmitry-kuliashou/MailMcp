@@ -159,6 +159,18 @@ Both therefore use these limits:
 | IMAP connect timeout | 15 seconds (`MAILMCP_IMAP_CONNECT_TIMEOUT_SECONDS`) |
 | IMAP operation timeout | 60 seconds (`MAILMCP_IMAP_OPERATION_TIMEOUT_SECONDS`) |
 
+## Tests
+
+The integration tests run the real IMAP code against a local Dovecot server, so they need Docker and the .NET SDK. No mail account is used.
+
+| Command | Runs |
+|---|---|
+| `dotnet test MailMcp.sln` | All tests |
+| `dotnet test MailMcp.sln --filter "Category=Integration"` | Integration tests only |
+| `dotnet test MailMcp.sln --filter "Category!=Integration"` | Everything else; Docker is not needed |
+
+Without Docker the integration tests fail; they are not skipped. The first run downloads the Dovecot image and the Testcontainers cleanup image.
+
 ## Security notes
 
 - The server only reads mail. It signs in with OAuth only; there are no app passwords.

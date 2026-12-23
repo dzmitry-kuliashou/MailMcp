@@ -62,6 +62,7 @@ public static class EmailServiceCollectionExtensions
         services.AddSingleton<OAuthTokenService>();
         services.AddSingleton<LogoutService>();
         services.AddSingleton<IImapAuthenticator, OAuthImapAuthenticator>();
+        services.AddSingleton<IImapClientFactory, ImapClientFactory>();
         services.AddSingleton<IImapSessionFactory, MailKitImapSessionFactory>();
         services.AddSingleton<IImapConnection, ImapConnectionService>();
         services.AddSingleton<IMailFolderService, MailFolderService>();
@@ -81,6 +82,7 @@ public static class EmailServiceCollectionExtensions
     {
         services.AddScoped(identity);
         services.AddScoped<IImapAuthenticator, RequestImapAuthenticator>();
+        services.AddSingleton<IImapClientFactory, ImapClientFactory>();
         services.AddScoped<IImapSessionFactory, MailKitImapSessionFactory>();
         services.AddScoped<IImapConnection, ImapConnectionService>();
         services.AddScoped<IMailFolderService, MailFolderService>();

@@ -64,6 +64,12 @@ public class HostProcessTests
 
             var toolsList = messages.Single(message => (int?)message["id"] == 2);
             var tools = toolsList["result"]!["tools"]!.AsArray();
+            string[] mailTools = ["list_folders", "search_emails", "read_email", "get_attachment"];
+            Assert.Equal(
+                mailTools.Append("login").Append("logout").Order(),
+                tools.Select(tool => (string?)tool!["name"]).Order());
+            Assert.All(mailTools, name => Assert.True(
+                (bool?)tools.Single(tool => (string?)tool!["name"] == name)!["annotations"]!["readOnlyHint"]));
             var listFolders = Assert.Single(tools, tool => (string?)tool!["name"] == "list_folders")!;
             Assert.NotNull(listFolders["inputSchema"]!["properties"]!["include_subfolders"]);
             var logout = Assert.Single(tools, tool => (string?)tool!["name"] == "logout")!;
@@ -72,7 +78,6 @@ public class HostProcessTests
             var login = Assert.Single(tools, tool => (string?)tool!["name"] == "login")!;
             Assert.False((bool?)login["annotations"]!["readOnlyHint"]);
             Assert.False((bool?)login["annotations"]!["destructiveHint"]);
-            Assert.Equal(6, tools.Count);
 
             Assert.False(string.IsNullOrWhiteSpace(stderr), "Host wrote no logs to stderr.");
             Assert.Equal(0, process.ExitCode);

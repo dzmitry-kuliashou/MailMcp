@@ -16,12 +16,12 @@ using MailFolder = MailMcp.Email.Folders.MailFolder;
 
 namespace MailMcp.Email.Imap;
 
-internal sealed class MailKitImapSession(MailSettings settings, IMailProvider mailProvider, IImapAuthenticator authenticator, ILogger<MailKitImapSession> logger) : IImapSession
+internal sealed class MailKitImapSession(ImapClient client, MailSettings settings, IMailProvider mailProvider, IImapAuthenticator authenticator, ILogger<MailKitImapSession> logger) : IImapSession
 {
     private const int DisconnectTimeoutSeconds = 5;
     private const int ReadChunkChars = 8192;
 
-    private readonly ImapClient _client = new() { Timeout = settings.OperationTimeout * 1000 };
+    private readonly ImapClient _client = client;
 
     public bool IsConnected => _client.IsConnected;
 

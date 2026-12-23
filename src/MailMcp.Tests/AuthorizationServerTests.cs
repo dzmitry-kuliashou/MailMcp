@@ -3,8 +3,11 @@ using System.Security.Cryptography;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using MailMcp.Email.Providers;
 using MailMcp.Http;
+using MailMcp.Http.SignIn;
 
 namespace MailMcp.Tests;
 
@@ -49,7 +52,11 @@ public class AuthorizationServerTests
         var builder = WebApplication.CreateBuilder();
         builder.Logging.ClearProviders();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
+        // The Development environment validates every service on build, so the revocation handler's needs are here too.
+        builder.Services.AddSingleton<IMailProvider>(new FakeMailProvider());
+        builder.Services.AddSingleton(new HttpClient());
         builder.Services.AddMailAuthorizationServer(settings);
+        builder.Services.AddProviderSignIn(settings);
         var app = builder.Build();
         app.UseAuthentication();
         await app.StartAsync();
