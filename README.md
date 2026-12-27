@@ -46,9 +46,9 @@ What to expect while the app is in Testing:
 - Docker with Docker Compose
 - Claude Code
 - PowerShell 7.3 or later, to generate the two keys
-- A Seznam OAuth client ID and client secret, with the redirect URI `http://127.0.0.1:5080/oauth/seznam/callback/` allowed in the Seznam client settings (with the trailing `/`)
+- For Seznam: an OAuth client ID and client secret, with the redirect URI `http://127.0.0.1:5080/oauth/seznam/callback/` allowed in the Seznam client settings (with the trailing `/`)
 
-[Gmail](#add-gmail) is added to this setup.
+The steps below set up Seznam. To use Gmail as well, or instead, see [Add Gmail](#add-gmail).
 
 ### 1. Set the secrets
 
@@ -140,11 +140,18 @@ Start both servers, in the repository folder:
 docker compose --profile gmail up --detach --build --force-recreate
 ```
 
-Then connect Claude Code to the Gmail one, in the same folder where you added `mail-seznam` in step 3:
+Then connect Claude Code to the Gmail one, in the folder where you want to use the mailbox (see step 3):
 
 ```powershell
 claude mcp add --transport http --client-id mail-mcp --callback-port 8765 mail-gmail http://127.0.0.1:5081/mcp
 claude mcp login mail-gmail
+```
+
+**Gmail only:** you do not need a Seznam client. In `.env`, set the two keys from step 1 and the two Google values. Instead of the `--profile gmail up` command above, build the image and start the Gmail service alone:
+
+```powershell
+docker compose build
+docker compose up --detach --force-recreate mail-mcp-http-gmail
 ```
 
 From now on add `--profile gmail` to the `docker compose` commands. Without it, `up` does not update the Gmail container and `down` leaves it running.
