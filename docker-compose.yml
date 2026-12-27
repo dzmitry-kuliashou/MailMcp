@@ -1,11 +1,11 @@
 # The HTTP server. The secrets are taken from the environment of whoever runs `docker compose up`
 # and reach the container as files under /run/secrets, not as container environment variables.
 services:
-  mail-mcp-http:
+  mail-mcp-http-seznam:
     build: .
     image: mail-mcp-http
     environment:
-      MAILMCP_PROVIDER: ${MAILMCP_PROVIDER:-seznam}
+      MAILMCP_PROVIDER: seznam
     # Loopback only: the server speaks plain HTTP.
     ports:
       - "127.0.0.1:5080:5080"
@@ -15,7 +15,27 @@ services:
       - MAILMCP_TOKEN_ENCRYPTION_KEY
       - MAILMCP_TOKEN_SIGNING_KEY
 
+  # Started only with `--profile gmail`. It runs the image the service above builds.
+  mail-mcp-http-gmail:
+    profiles: [gmail]
+    image: mail-mcp-http
+    pull_policy: never
+    environment:
+      MAILMCP_PROVIDER: gmail
+      MAILMCP_PUBLIC_URL: http://127.0.0.1:5081
+    ports:
+      - "127.0.0.1:5081:5080"
+    secrets:
+      - GMAIL_OAUTH_CLIENT_ID
+      - GMAIL_OAUTH_CLIENT_SECRET
+      - MAILMCP_TOKEN_ENCRYPTION_KEY
+      - MAILMCP_TOKEN_SIGNING_KEY
+
 secrets:
+  GMAIL_OAUTH_CLIENT_ID:
+    environment: GMAIL_OAUTH_CLIENT_ID
+  GMAIL_OAUTH_CLIENT_SECRET:
+    environment: GMAIL_OAUTH_CLIENT_SECRET
   SEZNAM_OAUTH_CLIENT_ID:
     environment: SEZNAM_OAUTH_CLIENT_ID
   SEZNAM_OAUTH_CLIENT_SECRET:
