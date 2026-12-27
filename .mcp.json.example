@@ -7,6 +7,14 @@
         "clientId": "mail-mcp",
         "callbackPort": 8765
       }
+    },
+    "mail-gmail": {
+      "type": "http",
+      "url": "http://127.0.0.1:5081/mcp",
+      "oauth": {
+        "clientId": "mail-mcp",
+        "callbackPort": 8765
+      }
     }
   }
 }
