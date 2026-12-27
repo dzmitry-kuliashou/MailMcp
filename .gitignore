@@ -151,6 +151,7 @@ CMakeLists.txt.user
 !docker/observability/grafana/dashboards/magiclibrary-ai.json
 !.config/dotnet-tools.json
 !packaging/mcpb/manifest.json
+!packaging/mcpb/manifest.gmail.json
 /src/frontend/node_modules/
 /src/frontend/dist/
 /src/frontend/*.tsbuildinfo

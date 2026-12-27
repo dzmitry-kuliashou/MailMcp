@@ -1,0 +1,49 @@
+{
+  "manifest_version": "0.3",
+  "name": "mail-mcp-gmail",
+  "display_name": "MailMcp (Gmail)",
+  "version": "1.0.0",
+  "description": "Read-only access to a Gmail mailbox, with sign-in and sign-out from the chat.",
+  "author": {
+    "name": "MailMcp"
+  },
+  "server": {
+    "type": "binary",
+    "entry_point": "server/MailMcp.exe",
+    "mcp_config": {
+      "command": "${__dirname}/server/MailMcp.exe",
+      "args": ["--provider", "gmail"],
+      "env": {
+        "GMAIL_OAUTH_CLIENT_ID": "${user_config.gmail_client_id}",
+        "GMAIL_OAUTH_CLIENT_SECRET": "${user_config.gmail_client_secret}"
+      }
+    }
+  },
+  "tools": [
+    { "name": "list_folders", "description": "Lists the mailbox folders." },
+    { "name": "search_emails", "description": "Searches messages in a folder." },
+    { "name": "read_email", "description": "Reads one message." },
+    { "name": "get_attachment", "description": "Downloads one attachment." },
+    { "name": "login", "description": "Signs in to the mailbox in the browser." },
+    { "name": "logout", "description": "Revokes and deletes the stored token." }
+  ],
+  "user_config": {
+    "gmail_client_id": {
+      "type": "string",
+      "title": "Google OAuth client ID",
+      "description": "Client ID of your Google OAuth desktop application.",
+      "sensitive": true,
+      "required": true
+    },
+    "gmail_client_secret": {
+      "type": "string",
+      "title": "Google OAuth client secret",
+      "description": "Client secret of your Google OAuth desktop application.",
+      "sensitive": true,
+      "required": true
+    }
+  },
+  "compatibility": {
+    "platforms": ["win32"]
+  }
+}
