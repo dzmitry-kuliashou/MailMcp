@@ -20,7 +20,7 @@ namespace MailMcp.Tests.Unit.Http;
 /// <summary>The sign-in and token endpoints on a local port, with the mail provider stubbed out.</summary>
 internal sealed class SignInServer : IAsyncDisposable
 {
-    public const string Cookie = "mailmcp-signin";
+    public const string Cookie = "mailmcp-signin-fake";
 
     private const string ClientRedirectUri = "http://localhost:8765/callback";
 
@@ -84,13 +84,15 @@ internal sealed class SignInServer : IAsyncDisposable
         return new SignInServer(app, settings, provider, log);
     }
 
+    public static string AuthorizePath(string? codeChallenge = null) =>
+        "/authorize?response_type=code&client_id=mail-mcp&redirect_uri=" +
+        Uri.EscapeDataString(ClientRedirectUri) + "&code_challenge_method=S256&code_challenge=" +
+        (codeChallenge ?? Pkce.Create().Challenge);
+
     /// <summary>Accepts the consent page; the result is the state and cookie the provider's callback needs.</summary>
     public async Task<(string State, string Cookie)> StartSignInAsync(string? codeChallenge = null)
     {
-        var path = "/authorize?response_type=code&client_id=mail-mcp&redirect_uri=" +
-            Uri.EscapeDataString(ClientRedirectUri) + "&code_challenge_method=S256&code_challenge=" +
-            (codeChallenge ?? Pkce.Create().Challenge);
-        var consent = await SendAsync(HttpMethod.Get, path, cookie: null);
+        var consent = await SendAsync(HttpMethod.Get, AuthorizePath(codeChallenge), cookie: null);
         var fields = Regex
             .Matches(await consent.Content.ReadAsStringAsync(), "<input type=\"hidden\" name=\"([^\"]*)\" value=\"([^\"]*)\">")
             .Select(match => KeyValuePair.Create(

@@ -18,11 +18,14 @@ namespace MailMcp.Http.SignIn;
 /// </summary>
 public static class ProviderSignIn
 {
-    private const string BrowserCookie = "mailmcp-signin";
+    // Browsers share cookies across ports, so each provider's server needs its own names.
+    private static string BrowserCookie(string providerName) => $"mailmcp-signin-{providerName}";
 
     public static IServiceCollection AddProviderSignIn(this IServiceCollection services, HttpServerSettings settings)
     {
         services.AddAntiforgery();
+        services.AddOptions<AntiforgeryOptions>().Configure<IMailProvider>(
+            (options, provider) => options.Cookie.Name = $"mailmcp-antiforgery-{provider.Name}");
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<SingleUseStore<PendingSignIn>>();
         services.AddSingleton<SingleUseStore<CompletedSignIn>>();
@@ -72,7 +75,7 @@ public static class ProviderSignIn
         var query = QueryString.Create(parameters.Select(p => KeyValuePair.Create(p.Key, (string?)p.Value))).Value!;
 
         if (HttpMethods.IsGet(context.Request.Method)
-            && completedSignIns.Take(query, context.Request.Cookies[BrowserCookie]) is { } completed)
+            && completedSignIns.Take(query, context.Request.Cookies[BrowserCookie(provider.Name)]) is { } completed)
         {
             return IssueCode(request, completed, provider, settings);
         }
@@ -85,7 +88,7 @@ public static class ProviderSignIn
             var browser = Pkce.Create().Verifier;
 
             pendingSignIns.Add(state, browser, new PendingSignIn(query, pkce.Verifier));
-            context.Response.Cookies.Append(BrowserCookie, browser, new CookieOptions
+            context.Response.Cookies.Append(BrowserCookie(provider.Name), browser, new CookieOptions
             {
                 HttpOnly = true,
                 IsEssential = true,
@@ -112,7 +115,7 @@ public static class ProviderSignIn
         SingleUseStore<PendingSignIn> pendingSignIns,
         SingleUseStore<CompletedSignIn> completedSignIns)
     {
-        var browser = context.Request.Cookies[BrowserCookie];
+        var browser = context.Request.Cookies[BrowserCookie(provider.Name)];
         var state = context.Request.Query["state"].ToString();
         if (pendingSignIns.Take(state, browser) is not { } pending)
         {

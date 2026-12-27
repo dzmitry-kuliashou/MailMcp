@@ -46,6 +46,21 @@ public class ProviderSignInTests
         Assert.StartsWith("Sign-in with Fake failed.", await response.Content.ReadAsStringAsync());
     }
 
+    [Theory]
+    [InlineData("seznam")]
+    [InlineData("gmail")]
+    public async Task BothCookiesAreNamedAfterTheProvider(string providerName)
+    {
+        await using var server = await SignInServer.StartAsync(providerName);
+
+        var consent = await server.SendAsync(HttpMethod.Get, SignInServer.AuthorizePath(), cookie: null);
+        var (_, signInCookie) = await server.StartSignInAsync();
+
+        var antiforgeryCookie = Assert.Single(consent.Headers.GetValues("Set-Cookie"));
+        Assert.StartsWith($"mailmcp-antiforgery-{providerName}=", antiforgeryCookie);
+        Assert.StartsWith($"mailmcp-signin-{providerName}=", signInCookie);
+    }
+
     private static async Task AssertRejectedAsync(SignInServer server, string path, string? cookie)
     {
         var response = await server.SendAsync(HttpMethod.Get, path, cookie);
