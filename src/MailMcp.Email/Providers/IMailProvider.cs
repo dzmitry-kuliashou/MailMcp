@@ -29,7 +29,7 @@ public sealed record OAuthDescriptor(
     /// <summary>Provider-specific query parameters of the authorize URL, appended in this order.</summary>
     public IReadOnlyList<KeyValuePair<string, string>> AuthorizeParameters { get; init; } = [];
 
-    public RevocationFormat RevocationFormat { get; init; } = RevocationFormat.JsonWithBearer;
+    public required RevocationFormat RevocationFormat { get; init; }
 
     /// <summary>A scope the code exchange must grant, or the sign-in fails.</summary>
     public string? RequiredScope { get; init; }

@@ -26,7 +26,10 @@ internal sealed class SeznamMailProvider(HttpClient httpClient, SeznamOptions op
         ["identity", "email"],
         ",",
         options.ClientId ?? string.Empty,
-        options.ClientSecret ?? string.Empty);
+        options.ClientSecret ?? string.Empty)
+    {
+        RevocationFormat = RevocationFormat.JsonWithBearer,
+    };
 
     public async Task<string> GetUsernameAsync(string accessToken, CancellationToken cancellationToken)
     {
