@@ -6,7 +6,7 @@ $output = Join-Path $root 'artifacts/mcpb'
 $stage = Join-Path $output 'stage'
 $published = Join-Path $stage 'publish'
 $packages = @(
-    @{ Name = 'mail-mcp'; Manifest = 'manifest.json' }
+    @{ Name = 'mail-mcp-seznam'; Manifest = 'manifest.json' }
     @{ Name = 'mail-mcp-gmail'; Manifest = 'manifest.gmail.json' }
 )
 

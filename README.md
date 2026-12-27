@@ -179,7 +179,7 @@ This creates both packages in `artifacts/mcpb/`. They contain no secrets.
 
 | Package | Extension name in Claude Desktop |
 |---|---|
-| `mail-mcp.mcpb` | MailMcp (Seznam) |
+| `mail-mcp-seznam.mcpb` | MailMcp (Seznam) |
 | `mail-mcp-gmail.mcpb` | MailMcp (Gmail) |
 
 ### 2. Install
@@ -195,6 +195,8 @@ The packaged (MSIX) Claude Desktop keeps the extension's data apart from other p
 ### Update
 
 Build the packages again and install the new `.mcpb` files over the old ones.
+
+The Seznam extension used to be called `mail-mcp`. If you installed that one, remove it in Claude Desktop before installing `mail-mcp-seznam.mcpb`, or both stay installed.
 
 ## Settings
 

@@ -1,6 +1,6 @@
 {
   "manifest_version": "0.3",
-  "name": "mail-mcp",
+  "name": "mail-mcp-seznam",
   "display_name": "MailMcp (Seznam)",
   "version": "1.0.0",
   "description": "Read-only access to a Seznam mailbox, with sign-in and sign-out from the chat.",
