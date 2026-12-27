@@ -11,6 +11,7 @@ public enum MailAccessErrorKind
     MessageNotFound,
     AttachmentNotFound,
     AttachmentTooLarge,
+    MailScopeNotGranted,
 }
 
 public enum AttachmentSizeKind
@@ -78,6 +79,8 @@ public sealed class MailAccessException : Exception
             $"Attachment '{RequireAttachmentId(attachmentId)}' was not found in message '{RequireMessageId(messageId)}' of folder '{RequireFolderName(folderName)}'.",
         MailAccessErrorKind.AttachmentTooLarge =>
             $"Attachment is {DescribeSize(sizeBytes, sizeKind)} bytes; the limit is {(limitBytes ?? throw new ArgumentNullException(nameof(limitBytes))).ToString(System.Globalization.CultureInfo.InvariantCulture)} bytes.",
+        MailAccessErrorKind.MailScopeNotGranted =>
+            "Mailbox access was not granted. Sign in again and allow access to your mail.",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
     };
 

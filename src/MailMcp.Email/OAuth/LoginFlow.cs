@@ -57,11 +57,15 @@ public sealed class LoginFlow(
         string codeVerifier,
         CancellationToken cancellationToken)
     {
-        string query;
+        LoginResult result;
         try
         {
             var listener = new LoopbackLoginListener(settings.ListenAddress);
-            query = await listener.WaitForRedirectAsync(descriptor.RedirectUri, SignInTimeout, cancellationToken);
+            result = await listener.WaitForRedirectAsync(
+                descriptor.RedirectUri,
+                SignInTimeout,
+                query => SignInAsync(query, state, codeVerifier, cancellationToken),
+                cancellationToken);
         }
         catch (TimeoutException)
         {
@@ -72,10 +76,25 @@ public sealed class LoginFlow(
             return new LoginResult("Could not listen for the sign-in response on the redirect address.");
         }
 
+        if (result == LoginResult.Success)
+        {
+            // Outside the token gate: a running mail operation may need that gate before it releases the session.
+            await connection.ResetAsync();
+        }
+
+        return result;
+    }
+
+    private async Task<(LoginResult Result, string Page)> SignInAsync(
+        string query,
+        string state,
+        string codeVerifier,
+        CancellationToken cancellationToken)
+    {
         var callback = AuthorizationCallback.Parse(query, state);
         if (callback.Code is null)
         {
-            return new LoginResult(callback.Error);
+            return (new LoginResult(callback.Error), LoopbackLoginListener.FailurePage);
         }
 
         try
@@ -90,13 +109,21 @@ public sealed class LoginFlow(
         }
         catch (MailAccessException exception)
         {
-            return new LoginResult(exception.Message);
+            // Other messages name tools of the MCP client, so only this one is shown in the browser.
+            var page = exception.Kind == MailAccessErrorKind.MailScopeNotGranted
+                ? exception.Message
+                : LoopbackLoginListener.FailurePage;
+            return (new LoginResult(exception.Message), page);
+        }
+        // An OperationCanceledException the caller did not ask for is an HTTP timeout.
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return (
+                new LoginResult("The mail provider did not respond in time. Run the login again."),
+                LoopbackLoginListener.FailurePage);
         }
 
-        // Outside the token gate: a running mail operation may need that gate before it releases the session.
-        await connection.ResetAsync();
-
-        return LoginResult.Success;
+        return (LoginResult.Success, "Sign-in finished. You can close this tab.");
     }
 
     public static Uri BuildAuthorizeUrl(OAuthDescriptor descriptor, string state, string challenge)
@@ -111,7 +138,9 @@ public sealed class LoginFlow(
             ("code_challenge", challenge),
             ("code_challenge_method", "S256"),
         };
-        var query = string.Join('&', parameters.Select(p => $"{Uri.EscapeDataString(p.Name)}={Uri.EscapeDataString(p.Value)}"));
+        var query = string.Join('&', parameters
+            .Concat(descriptor.AuthorizeParameters.Select(p => (Name: p.Key, Value: p.Value)))
+            .Select(p => $"{Uri.EscapeDataString(p.Name)}={Uri.EscapeDataString(p.Value)}"));
         return new Uri($"{descriptor.AuthorizeUri}?{query}");
     }
 }

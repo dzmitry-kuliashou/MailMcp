@@ -101,6 +101,41 @@ public class OAuthTokenClientTests
     }
 
     [Fact]
+    public async Task ExchangeCode_WhenTheRequiredScopeIsGranted_ReturnsTokens()
+    {
+        var client = CreateScopedClient("""{"access_token":"access-1","refresh_token":"refresh-1","scope":"openid mail"}""");
+
+        var tokens = await client.ExchangeCodeAsync("the-code", "the-verifier", CancellationToken.None);
+
+        Assert.Equal("access-1", tokens.AccessToken);
+    }
+
+    [Theory]
+    [InlineData("""{"access_token":"access-1","refresh_token":"refresh-1"}""")]
+    [InlineData("""{"access_token":"access-1","refresh_token":"refresh-1","scope":"openid email"}""")]
+    [InlineData("""{"access_token":"access-1","refresh_token":"refresh-1","scope":"openid mail.readonly"}""")]
+    [InlineData("""{"access_token":"access-1","scope":"openid"}""")]
+    public async Task ExchangeCode_WithoutTheRequiredScope_ThrowsMailScopeNotGranted(string response)
+    {
+        var client = CreateScopedClient(response);
+
+        var exception = await Assert.ThrowsAsync<MailAccessException>(() =>
+            client.ExchangeCodeAsync("the-code", "the-verifier", CancellationToken.None));
+
+        Assert.Equal(MailAccessErrorKind.MailScopeNotGranted, exception.Kind);
+    }
+
+    [Fact]
+    public async Task Refresh_DoesNotCheckTheRequiredScope()
+    {
+        var client = CreateScopedClient("""{"access_token":"access-2","scope":"openid"}""");
+
+        var tokens = await client.RefreshAsync("refresh-1", CancellationToken.None);
+
+        Assert.Equal("access-2", tokens.AccessToken);
+    }
+
+    [Fact]
     public async Task Revoke_PostsTokenAsJson_WithBearerAuthorization()
     {
         HttpRequestMessage? sent = null;
@@ -121,6 +156,27 @@ public class OAuthTokenClientTests
         Assert.Equal("""{"token_type_hint":"refresh_token","token":"refresh-1"}""", handler.RequestBodies.Single());
     }
 
+    [Fact]
+    public async Task Revoke_WithFormTokenOnly_PostsOnlyTheToken_WithoutAuthorization()
+    {
+        HttpRequestMessage? sent = null;
+        var handler = new StubHttpMessageHandler((request, _) =>
+        {
+            sent = request;
+            return new HttpResponseMessage(HttpStatusCode.OK);
+        });
+        var client = CreateClient(handler, Descriptor with { RevocationFormat = RevocationFormat.FormTokenOnly });
+
+        await client.RevokeAsync("access-1", "refresh-1", "refresh_token", CancellationToken.None);
+
+        Assert.NotNull(sent);
+        Assert.Equal(HttpMethod.Post, sent.Method);
+        Assert.Equal(Descriptor.RevocationUri, sent.RequestUri);
+        Assert.Null(sent.Headers.Authorization);
+        Assert.Equal("application/x-www-form-urlencoded", sent.Content?.Headers.ContentType?.MediaType);
+        Assert.Equal("token=refresh-1", handler.RequestBodies.Single());
+    }
+
     [Theory]
     [InlineData(HttpStatusCode.Unauthorized, MailAccessErrorKind.AuthorizationRequired)]
     [InlineData(HttpStatusCode.InternalServerError, MailAccessErrorKind.ConnectionFailed)]
@@ -137,8 +193,13 @@ public class OAuthTokenClientTests
         Assert.DoesNotContain("refresh-1", exception.ToString());
     }
 
-    private static OAuthTokenClient CreateClient(StubHttpMessageHandler handler) =>
-        new(new HttpClient(handler), Descriptor, ClientId, ClientSecret, TimeProvider.System);
+    private static OAuthTokenClient CreateClient(StubHttpMessageHandler handler, OAuthDescriptor? descriptor = null) =>
+        new(new HttpClient(handler), descriptor ?? Descriptor, ClientId, ClientSecret, TimeProvider.System);
+
+    private static OAuthTokenClient CreateScopedClient(string response) =>
+        CreateClient(
+            new StubHttpMessageHandler((_, _) => Json(HttpStatusCode.OK, response)),
+            Descriptor with { RequiredScope = "mail" });
 
     private static HttpResponseMessage Json(HttpStatusCode status, string body) =>
         new(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };

@@ -20,6 +20,15 @@ public class MailAccessExceptionTests
     }
 
     [Fact]
+    public void Message_ForMailScopeNotGranted_TellsTheUserToSignInAgain()
+    {
+        var exception = new MailAccessException(MailAccessErrorKind.MailScopeNotGranted);
+
+        Assert.Equal("Mailbox access was not granted. Sign in again and allow access to your mail.", exception.Message);
+        Assert.Null(exception.InnerException);
+    }
+
+    [Fact]
     public void Message_ForFolderNotFound_ContainsFolderName()
     {
         var exception = new MailAccessException(MailAccessErrorKind.FolderNotFound, "Archiv/2024");

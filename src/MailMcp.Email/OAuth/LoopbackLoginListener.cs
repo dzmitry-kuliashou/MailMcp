@@ -6,7 +6,18 @@ namespace MailMcp.Email.OAuth;
 
 public sealed class LoopbackLoginListener(string listenAddress)
 {
-    public async Task<string> WaitForRedirectAsync(Uri redirectUri, TimeSpan timeout, CancellationToken cancellationToken)
+    public const string FailurePage = "Sign-in failed. You can close this tab.";
+
+    /// <summary>
+    /// Waits for the redirect, hands its query to <paramref name="handle"/> and answers the browser with the page
+    /// text that it returns. When it throws, the browser gets <see cref="FailurePage"/>.
+    /// </summary>
+    /// <param name="timeout">Limits waiting for and reading the redirect, not <paramref name="handle"/>.</param>
+    public async Task<TResult> WaitForRedirectAsync<TResult>(
+        Uri redirectUri,
+        TimeSpan timeout,
+        Func<string, Task<(TResult Result, string Page)>> handle,
+        CancellationToken cancellationToken)
     {
         var listener = new TcpListener(IPAddress.Parse(listenAddress), redirectUri.Port);
         listener.Start();
@@ -15,18 +26,39 @@ public sealed class LoopbackLoginListener(string listenAddress)
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             deadline.CancelAfter(timeout);
 
-            using var client = await AcceptAsync(listener, deadline.Token, cancellationToken);
-            using var stream = client.GetStream();
-            using var reader = new StreamReader(stream, Encoding.ASCII, leaveOpen: true);
-
-            var requestLine = await reader.ReadLineAsync(deadline.Token) ?? string.Empty;
-            while (await reader.ReadLineAsync(deadline.Token) is { Length: > 0 })
+            TcpClient? accepted = null;
+            string requestLine;
+            try
             {
+                accepted = await listener.AcceptTcpClientAsync(deadline.Token);
+                requestLine = await ReadRequestLineAsync(accepted.GetStream(), deadline.Token);
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                accepted?.Dispose();
+                throw new TimeoutException("Sign-in timed out.");
+            }
+            catch
+            {
+                accepted?.Dispose();
+                throw;
             }
 
-            await WriteResponseAsync(stream, deadline.Token);
+            using var client = accepted;
+            var stream = client.GetStream();
 
-            return QueryOf(requestLine);
+            // Only a safety net: it is replaced unless the handler throws.
+            var page = FailurePage;
+            try
+            {
+                var (result, answer) = await handle(QueryOf(requestLine));
+                page = answer;
+                return result;
+            }
+            finally
+            {
+                await WriteResponseAsync(stream, page, cancellationToken);
+            }
         }
         finally
         {
@@ -34,27 +66,34 @@ public sealed class LoopbackLoginListener(string listenAddress)
         }
     }
 
-    private static async Task<TcpClient> AcceptAsync(TcpListener listener, CancellationToken deadlineToken, CancellationToken callerToken)
+    private static async Task<string> ReadRequestLineAsync(Stream stream, CancellationToken cancellationToken)
     {
-        try
+        using var reader = new StreamReader(stream, Encoding.ASCII, leaveOpen: true);
+
+        var requestLine = await reader.ReadLineAsync(cancellationToken) ?? string.Empty;
+        while (await reader.ReadLineAsync(cancellationToken) is { Length: > 0 })
         {
-            return await listener.AcceptTcpClientAsync(deadlineToken);
         }
-        catch (OperationCanceledException) when (!callerToken.IsCancellationRequested)
-        {
-            throw new TimeoutException("Sign-in timed out.");
-        }
+
+        return requestLine;
     }
 
-    private static async Task WriteResponseAsync(Stream stream, CancellationToken cancellationToken)
+    private static async Task WriteResponseAsync(Stream stream, string page, CancellationToken cancellationToken)
     {
-        const string body = "<!doctype html><html><body><p>Sign-in finished. You can close this tab.</p></body></html>";
+        var body = $"<!doctype html><html><body><p>{WebUtility.HtmlEncode(page)}</p></body></html>";
         var response = "HTTP/1.1 200 OK\r\n"
             + "Content-Type: text/html; charset=utf-8\r\n"
             + $"Content-Length: {Encoding.UTF8.GetByteCount(body)}\r\n"
             + "Connection: close\r\n\r\n"
             + body;
-        await stream.WriteAsync(Encoding.UTF8.GetBytes(response), cancellationToken);
+        try
+        {
+            await stream.WriteAsync(Encoding.UTF8.GetBytes(response), cancellationToken);
+        }
+        catch (Exception exception) when (exception is IOException or OperationCanceledException)
+        {
+            // The tab was closed or the host is stopping; the outcome of the sign-in stands.
+        }
     }
 
     private static string QueryOf(string requestLine)

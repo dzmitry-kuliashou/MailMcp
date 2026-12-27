@@ -33,6 +33,7 @@ public sealed class OAuthTokenClient(
                 ["client_secret"] = clientSecret,
             },
             fallbackRefreshToken: null,
+            requiredScope: descriptor.RequiredScope,
             cancellationToken);
 
     public Task<OAuthTokens> RefreshAsync(string refreshToken, CancellationToken cancellationToken) =>
@@ -45,6 +46,7 @@ public sealed class OAuthTokenClient(
                 ["client_secret"] = clientSecret,
             },
             fallbackRefreshToken: refreshToken,
+            requiredScope: null,
             cancellationToken);
 
     public async Task RevokeAsync(
@@ -53,24 +55,42 @@ public sealed class OAuthTokenClient(
         string tokenTypeHint,
         CancellationToken cancellationToken)
     {
-        var json = JsonSerializer.Serialize(new Dictionary<string, string>
+        using var request = descriptor.RevocationFormat switch
         {
-            ["token_type_hint"] = tokenTypeHint,
-            ["token"] = token,
-        });
-        using var request = new HttpRequestMessage(HttpMethod.Post, descriptor.RevocationUri)
-        {
-            Content = new StringContent(json, Encoding.UTF8, MediaTypeNames.Application.Json),
+            RevocationFormat.JsonWithBearer => JsonRevocation(accessToken, token, tokenTypeHint),
+            RevocationFormat.FormTokenOnly => FormRevocation(token),
+            _ => throw new InvalidOperationException($"Unknown revocation format: {descriptor.RevocationFormat}."),
         };
-        request.Headers.Authorization = new AuthenticationHeaderValue("bearer", accessToken);
 
         using var response = await SendAsync(request, cancellationToken);
         EnsureSuccess(response);
     }
 
+    private HttpRequestMessage JsonRevocation(string accessToken, string token, string tokenTypeHint)
+    {
+        var json = JsonSerializer.Serialize(new Dictionary<string, string>
+        {
+            ["token_type_hint"] = tokenTypeHint,
+            ["token"] = token,
+        });
+        var request = new HttpRequestMessage(HttpMethod.Post, descriptor.RevocationUri)
+        {
+            Content = new StringContent(json, Encoding.UTF8, MediaTypeNames.Application.Json),
+        };
+        request.Headers.Authorization = new AuthenticationHeaderValue("bearer", accessToken);
+        return request;
+    }
+
+    private HttpRequestMessage FormRevocation(string token) =>
+        new(HttpMethod.Post, descriptor.RevocationUri)
+        {
+            Content = new FormUrlEncodedContent(new Dictionary<string, string> { ["token"] = token }),
+        };
+
     private async Task<OAuthTokens> PostAsync(
         Dictionary<string, string> form,
         string? fallbackRefreshToken,
+        string? requiredScope,
         CancellationToken cancellationToken)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, descriptor.TokenUri)
@@ -88,6 +108,13 @@ public sealed class OAuthTokenClient(
         catch (JsonException)
         {
             throw new MailAccessException(MailAccessErrorKind.ConnectionFailed);
+        }
+
+        // Before the refresh token check, so that a partial grant is always reported as one.
+        if (body is not null && requiredScope is not null
+            && body.Scope?.Split(' ').Contains(requiredScope, StringComparer.Ordinal) != true)
+        {
+            throw new MailAccessException(MailAccessErrorKind.MailScopeNotGranted);
         }
 
         var refreshToken = body?.RefreshToken ?? fallbackRefreshToken;
@@ -128,5 +155,6 @@ public sealed class OAuthTokenClient(
     private sealed record TokenResponse(
         [property: JsonPropertyName("access_token")] string? AccessToken,
         [property: JsonPropertyName("refresh_token")] string? RefreshToken,
-        [property: JsonPropertyName("expires_in")] int? ExpiresIn);
+        [property: JsonPropertyName("expires_in")] int? ExpiresIn,
+        [property: JsonPropertyName("scope")] string? Scope);
 }
