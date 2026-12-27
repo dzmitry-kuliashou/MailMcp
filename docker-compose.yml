@@ -1,5 +1,7 @@
 # The HTTP server. The secrets are taken from the environment of whoever runs `docker compose up`
 # and reach the container as files under /run/secrets, not as container environment variables.
+name: mail-mcp
+
 services:
   mail-mcp-http-seznam:
     build: .

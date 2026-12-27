@@ -100,7 +100,13 @@ docker compose logs      # errors at startup name the missing or invalid setting
 docker compose down      # stop and remove the container
 ```
 
-If you started an earlier version of this project, run `docker compose up --detach --build --remove-orphans` once. The service is now called `mail-mcp-http-seznam`, and the old container still holds port 5080.
+If you started an earlier version of this project, stop it once before starting this one, because its container still holds port 5080:
+
+```powershell
+docker compose -p seznammailmcp down --remove-orphans
+```
+
+The old containers are grouped under the repository folder's name in lower case; replace `seznammailmcp` if your folder is named differently. The group is now called `mail-mcp`.
 
 ### 3. Connect Claude Code and sign in
 
