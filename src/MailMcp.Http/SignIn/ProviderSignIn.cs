@@ -139,8 +139,10 @@ public static class ProviderSignIn
         catch (Exception exception) when (exception is MailAccessException
             || (exception is OperationCanceledException && !context.RequestAborted.IsCancellationRequested))
         {
-            // The exception text names tools of the desktop host, so it is not shown.
-            return Failed($"Sign-in with {provider.DisplayName} failed. Start it again from your application.");
+            // Other exception texts name tools of the desktop host, so they are not shown.
+            return Failed(exception is MailAccessException { Kind: MailAccessErrorKind.MailScopeNotGranted }
+                ? exception.Message
+                : $"Sign-in with {provider.DisplayName} failed. Start it again from your application.");
         }
 
         completedSignIns.Add(pending.AuthorizeRequest, browser!, completed);

@@ -1,4 +1,7 @@
 using System.Net;
+using System.Net.Http.Json;
+using MailMcp.Email.Errors;
+using MailMcp.Email.OAuth;
 
 namespace MailMcp.Tests.Unit.Http;
 
@@ -44,6 +47,35 @@ public class ProviderSignInTests
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.StartsWith("Sign-in with Fake failed.", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task ASignInWithoutTheMailScopeSaysSoAndIssuesNoCode()
+    {
+        await using var server = await SignInServer.StartAsync(requiredScope: "mail");
+        var challenge = Pkce.Create().Challenge;
+        var (state, cookie) = await server.StartSignInAsync(challenge);
+        server.Provider.Respond = _ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = JsonContent.Create(new
+            {
+                access_token = "provider-access-1",
+                refresh_token = "provider-refresh-1",
+                expires_in = 3600,
+                scope = "identity email",
+            }),
+        };
+
+        var response = await server.SendAsync(
+            HttpMethod.Get, "/oauth/fake/callback/?code=provider-code&state=" + state, cookie);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(
+            new MailAccessException(MailAccessErrorKind.MailScopeNotGranted).Message,
+            await response.Content.ReadAsStringAsync());
+        var retry = await server.SendAsync(HttpMethod.Get, SignInServer.AuthorizePath(challenge), cookie);
+        Assert.Equal(HttpStatusCode.OK, retry.StatusCode);
+        Assert.Null(retry.Headers.Location);
     }
 
     [Theory]

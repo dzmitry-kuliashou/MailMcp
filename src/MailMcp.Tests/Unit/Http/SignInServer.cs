@@ -57,7 +57,8 @@ internal sealed class SignInServer : IAsyncDisposable
 
     public static async Task<SignInServer> StartAsync(
         string providerName = "fake",
-        Dictionary<string, string?>? keys = null)
+        Dictionary<string, string?>? keys = null,
+        string? requiredScope = null)
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(keys ?? NewKeys()).Build();
         Assert.True(HttpServerSettings.TryLoad(configuration, out var settings, out _));
@@ -73,7 +74,7 @@ internal sealed class SignInServer : IAsyncDisposable
         // Keeps the antiforgery keys out of the profile of whoever runs the tests.
         builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();
         builder.Services.AddSingleton(settings);
-        builder.Services.AddSingleton<IMailProvider>(new NamedProvider(providerName));
+        builder.Services.AddSingleton<IMailProvider>(new NamedProvider(providerName, requiredScope));
         builder.Services.AddSingleton(new HttpClient(provider));
         builder.Services.AddMailAuthorizationServer(settings);
         builder.Services.AddProviderSignIn(settings);
@@ -167,7 +168,7 @@ internal sealed class SignInServer : IAsyncDisposable
     private static string SetCookie(HttpResponseMessage response) =>
         Assert.Single(response.Headers.GetValues("Set-Cookie")).Split(';')[0];
 
-    private sealed class NamedProvider(string name) : IMailProvider
+    private sealed class NamedProvider(string name, string? requiredScope) : IMailProvider
     {
         private readonly FakeMailProvider _fake = new();
 
@@ -177,7 +178,7 @@ internal sealed class SignInServer : IAsyncDisposable
 
         public ImapEndpoint ImapEndpoint => _fake.ImapEndpoint;
 
-        public OAuthDescriptor OAuth => _fake.OAuth;
+        public OAuthDescriptor OAuth => _fake.OAuth with { RequiredScope = requiredScope };
 
         public Task<string> GetUsernameAsync(string accessToken, CancellationToken cancellationToken) =>
             _fake.GetUsernameAsync(accessToken, cancellationToken);
