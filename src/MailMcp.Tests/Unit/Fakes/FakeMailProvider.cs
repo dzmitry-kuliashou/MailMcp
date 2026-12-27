@@ -18,7 +18,10 @@ internal sealed class FakeMailProvider : IMailProvider
         ["identity", "email"],
         ",",
         "client-id",
-        "client-secret");
+        "client-secret")
+    {
+        RevocationFormat = RevocationFormat.JsonWithBearer,
+    };
 
     public Task<string> GetUsernameAsync(string accessToken, CancellationToken cancellationToken) =>
         Task.FromResult("user@example.test");

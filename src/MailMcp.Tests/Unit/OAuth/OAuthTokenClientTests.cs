@@ -19,7 +19,10 @@ public class OAuthTokenClientTests
         ["identity", "email"],
         ",",
         ClientId,
-        ClientSecret);
+        ClientSecret)
+    {
+        RevocationFormat = RevocationFormat.JsonWithBearer,
+    };
 
     [Fact]
     public async Task ExchangeCode_PostsCodeAndVerifier_AndReturnsTokens()

@@ -1,3 +1,4 @@
+using MailMcp.Email.Gmail;
 using MailMcp.Email.OAuth;
 using MailMcp.Email.Seznam;
 
@@ -16,6 +17,23 @@ public class AuthorizeUrlTests
         var url = LoginFlow.BuildAuthorizeUrl(Seznam().OAuth, "state-value", "challenge-value");
 
         Assert.Equal(SeznamUrl, url.AbsoluteUri);
+    }
+
+    [Fact]
+    public void BuildAuthorizeUrl_ForGmail_IsExact()
+    {
+        var gmail = new GmailMailProvider(
+            new HttpClient(), new GmailOptions { ClientId = "client-id", ClientSecret = "client-secret" });
+
+        var url = LoginFlow.BuildAuthorizeUrl(gmail.OAuth, "state-value", "challenge-value");
+
+        Assert.Equal(
+            "https://accounts.google.com/o/oauth2/v2/auth?client_id=client-id" +
+            "&redirect_uri=http%3A%2F%2F127.0.0.1%3A47322%2Fcallback%2F&response_type=code" +
+            "&scope=openid%20email%20https%3A%2F%2Fmail.google.com%2F" +
+            "&state=state-value&code_challenge=challenge-value&code_challenge_method=S256" +
+            "&access_type=offline&prompt=consent",
+            url.AbsoluteUri);
     }
 
     [Fact]

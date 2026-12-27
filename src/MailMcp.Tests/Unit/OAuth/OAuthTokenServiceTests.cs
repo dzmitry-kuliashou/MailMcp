@@ -16,7 +16,10 @@ public class OAuthTokenServiceTests
         ["identity", "email"],
         ",",
         "client-id",
-        "client-secret");
+        "client-secret")
+    {
+        RevocationFormat = RevocationFormat.JsonWithBearer,
+    };
 
     [Fact]
     public async Task FirstCall_RefreshesStoredToken()

@@ -16,7 +16,10 @@ public class LogoutServiceTests : IDisposable
         ["identity", "email"],
         ",",
         "client-id",
-        "client-secret");
+        "client-secret")
+    {
+        RevocationFormat = RevocationFormat.JsonWithBearer,
+    };
 
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "mailmcp-tests", Guid.NewGuid().ToString("N"));
 
