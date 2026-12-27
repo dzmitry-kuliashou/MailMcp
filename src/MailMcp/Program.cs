@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MailMcp.Email.Configuration;
 using MailMcp.Email.DependencyInjection;
+using MailMcp.Email.Gmail;
 using MailMcp.Email.OAuth;
 using MailMcp.Email.Seznam;
 using MailMcp.Email.Providers;
@@ -20,6 +21,7 @@ var selection = ProviderSelector.Select(
     new Dictionary<string, bool>
     {
         ["seznam"] = !string.IsNullOrWhiteSpace(builder.Configuration["SEZNAM_OAUTH_CLIENT_ID"]),
+        ["gmail"] = !string.IsNullOrWhiteSpace(builder.Configuration["GMAIL_OAUTH_CLIENT_ID"]),
     });
 if (selection.Error is not null)
 {
@@ -33,6 +35,10 @@ builder.Services.AddMailImap();
 if (selection.Name == "seznam")
 {
     builder.Services.AddSeznamProvider(builder.Configuration);
+}
+else if (selection.Name == "gmail")
+{
+    builder.Services.AddGmailProvider(builder.Configuration);
 }
 
 builder.Services.AddMailLogin();
@@ -58,6 +64,7 @@ if (args is ["login", ..])
     }
 }
 
+builder.Services.AddMailServerInstructions();
 builder.Services
     .AddMcpServer()
     .WithStdioServerTransport()

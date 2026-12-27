@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Options;
 using MailMcp.Email.DependencyInjection;
+using MailMcp.Email.Gmail;
 using MailMcp.Email.Providers;
 using MailMcp.Email.Seznam;
 using MailMcp.Http;
@@ -20,6 +21,7 @@ var selection = ProviderSelector.Select(
     new Dictionary<string, bool>
     {
         ["seznam"] = !string.IsNullOrWhiteSpace(builder.Configuration["SEZNAM_OAUTH_CLIENT_ID"]),
+        ["gmail"] = !string.IsNullOrWhiteSpace(builder.Configuration["GMAIL_OAUTH_CLIENT_ID"]),
     });
 
 if (!HttpServerSettings.TryLoad(builder.Configuration, out var settings, out var errors) || selection.Error is not null)
@@ -42,6 +44,10 @@ builder.Services.AddMailOptions();
 if (selection.Name == "seznam")
 {
     builder.Services.AddSeznamProvider(builder.Configuration);
+}
+else if (selection.Name == "gmail")
+{
+    builder.Services.AddGmailProvider(builder.Configuration);
 }
 
 builder.Services.AddMailImapPerRequest(TokenClaims.ReadIdentity);
@@ -71,6 +77,7 @@ builder.Services
     });
 builder.Services.AddAuthorization();
 
+builder.Services.AddMailServerInstructions();
 builder.Services
     .AddMcpServer()
     .WithHttpTransport(options => options.Stateless = true)

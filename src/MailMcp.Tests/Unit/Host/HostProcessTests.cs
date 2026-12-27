@@ -60,7 +60,9 @@ public class HostProcessTests
             Assert.All(messages, message => Assert.Equal("2.0", (string?)message["jsonrpc"]));
 
             var initialize = messages.Single(message => (int?)message["id"] == 1);
-            Assert.NotNull(initialize["result"]);
+            Assert.Equal(
+                "Read-only access to the user's Seznam mailbox.",
+                (string?)initialize["result"]!["instructions"]);
 
             var toolsList = messages.Single(message => (int?)message["id"] == 2);
             var tools = toolsList["result"]!["tools"]!.AsArray();
